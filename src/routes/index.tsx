@@ -5,7 +5,6 @@ import { PROJECTS } from '#/constants/projects'
 import { SITE_DESCRIPTION } from '#/constants/seo'
 import { USER } from '#/constants/user'
 import { env } from '#/env.ts'
-import { useLenisInstance } from '#/hooks/useLenis'
 import { i18next } from '#/lib/i18n'
 
 export const Route = createFileRoute('/')({
@@ -36,7 +35,6 @@ const TICKER_ITEMS = [
 	'BetterAuth',
 	'Node.js',
 	'Bun',
-	'Upstash Redis',
 	'Cloudflare R2',
 	'Resend',
 	'Neon',
@@ -49,15 +47,26 @@ const TICKER_TRACK_ITEMS = [
 ]
 
 function HeroSection() {
-	const lenis = useLenisInstance()
-
-	function scrollToWork() {
-		const target = document.getElementById('work')
-		if (target) lenis?.scrollTo(target)
-	}
-
 	return (
-		<section className="relative mx-auto flex min-h-[calc(100vh-56px)] max-w-[1200px] flex-col justify-between overflow-hidden px-6 pb-12 pt-16">
+		<section className="relative mx-auto flex min-h-[calc(100svh-65px)] max-w-[1200px] flex-col justify-between overflow-hidden px-6 pb-12 pt-16">
+			<svg
+				aria-hidden="true"
+				className="ice-field"
+				viewBox="0 0 800 600"
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="0.8"
+			>
+				{Array.from({ length: 32 }, (_, i) => {
+					const y = i * 14
+					return (
+						<path
+							key={y}
+							d={`M0 ${140 + y} L210 ${230 + y * 0.8} L410 ${80 + y} L502 ${132 + y * 0.72} L675 ${-40 + y * 0.92} L810 ${62 + y}`}
+						/>
+					)
+				})}
+			</svg>
 			<div className="animate-fade-in flex items-center gap-2 font-mono text-mono-md uppercase tracking-mono-lg text-muted-foreground">
 				<span
 					aria-hidden="true"
@@ -67,10 +76,12 @@ function HeroSection() {
 			</div>
 
 			<div className="mt-12 flex flex-col gap-6">
-				<h1 className="animate-fade-up m-0 font-display text-[clamp(4.5rem,16vw,14rem)] font-bold leading-[0.9] tracking-display-tighter">
-					ALVI
+				<h1 className="animate-fade-up m-0 font-display hero-name font-bold leading-[0.9] tracking-display-tighter">
+					{USER.FIRST_NAME.toUpperCase()}
 					<br />
-					<span className="text-stroke animate-fade-up delay-100">DERVISHAJ</span>
+					<span className="text-stroke animate-fade-up delay-100">
+						{USER.LAST_NAME.toUpperCase()}
+					</span>
 				</h1>
 
 				<div className="animate-fade-up delay-200 flex flex-wrap items-center gap-6">
@@ -84,15 +95,15 @@ function HeroSection() {
 				</div>
 			</div>
 
-			<div className="animate-fade-up delay-300 mt-16 flex flex-wrap gap-4">
+			<div className="animate-fade-up delay-300 mt-16 flex flex-wrap gap-4 max-sm:flex-col max-sm:[&>a]:justify-center">
 				<Link to="/contact" className="acid-btn">
 					{i18next.t('portfolio.cta')}
 					<ArrowRight aria-hidden="true" className="size-4" />
 				</Link>
-				<button type="button" onClick={scrollToWork} className="ghost-btn">
+				<a href="#work" className="ghost-btn">
 					View work
 					<ChevronDown aria-hidden="true" className="size-4" />
-				</button>
+				</a>
 			</div>
 
 			<div className="animate-fade-up delay-500 absolute bottom-12 right-6 hidden items-center gap-3 font-mono text-mono-xs uppercase tracking-mono-lg text-muted-foreground [writing-mode:vertical-rl] sm:flex">

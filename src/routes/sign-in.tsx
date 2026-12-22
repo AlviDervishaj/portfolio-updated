@@ -1,6 +1,7 @@
-import { createFileRoute, useNavigate, useRouterState } from '@tanstack/react-router'
+import { createFileRoute, Navigate, useLocation } from '@tanstack/react-router'
 import { Diamond } from 'lucide-react'
 import { useState } from 'react'
+import { useTurnstile } from '#/components/useTurnstile'
 
 import {
 	AUTH_EMAIL_LABEL,
@@ -39,30 +40,48 @@ const TABS: { id: Tab; label: string }[] = [
 ]
 
 function AuthPage() {
-	const navigate = useNavigate()
-	const { location } = useRouterState()
+	const [completed, setCompleted] = useState(false)
+	// During navigation the router location changes before the article loader finishes.
+	const searchStr = useLocation({ select: (location) => location.searchStr })
+	const [search] = useState(() => new URLSearchParams(searchStr))
 	const { data: session } = authClient.useSession()
 	const [tab, setTab] = useState<Tab>('sign-in')
-	const showPasswordResetSuccess =
-		new URLSearchParams(location.search).get('reset') === AUTH_RESET_PASSWORD_SUCCESS_SEARCH
 
-	if (session?.user) {
-		navigate({ to: AUTH_SIGN_IN_REDIRECT })
-		return null
+	const showPasswordResetSuccess = search.get('reset') === AUTH_RESET_PASSWORD_SUCCESS_SEARCH
+	const discussion = search.get('discussion')
+	const slug = discussion ?? search.get('article')
+	const validSlug = slug && !/[\\/?#%]/.test(slug) && slug !== '.' && slug !== '..'
+	if (session?.user || completed) {
+		if (validSlug)
+			return (
+				<Navigate
+					replace
+					to="/blog/$slug"
+					params={{ slug }}
+					hash={discussion ? 'comments' : undefined}
+				/>
+			)
+		return (
+			<Navigate replace to={tab === 'sign-in' ? AUTH_SIGN_IN_REDIRECT : AUTH_SIGN_UP_REDIRECT} />
+		)
 	}
 
 	return (
-		<main className="flex min-h-[calc(100vh-57px)] items-center justify-center px-6 py-16">
-			<div className="w-full max-w-[420px]">
-				<div className="mb-12 text-center">
+		<main className="flex min-h-[calc(100vh-65px)] items-center justify-center px-6 py-16">
+			<div className="w-full max-w-[472px]">
+				<div className="mb-10 text-center">
 					<Diamond aria-hidden="true" className="mb-5 inline-block size-6 text-acid" />
 					<h1 className="mb-2 font-display text-[clamp(1.75rem,5vw,2.5rem)] font-bold leading-[1.05] tracking-display-tight">
 						{tab === 'sign-in' ? 'Welcome back.' : 'Join the site.'}
 					</h1>
-					<p className="m-0 font-mono text-mono-md uppercase tracking-mono text-muted-foreground">
+					<p className="m-0 min-h-8 font-mono text-mono-md uppercase tracking-mono text-muted-foreground">
 						{tab === 'sign-in'
-							? 'Sign in to leave comments and reactions'
-							: 'Create an account to join the discussion'}
+							? search.has('article')
+								? 'Sign in to save this article'
+								: 'Sign in to join the discussion'
+							: search.has('article')
+								? 'Create an account to save articles'
+								: 'Create an account to join the discussion'}
 					</p>
 				</div>
 				{showPasswordResetSuccess && (
@@ -72,8 +91,9 @@ function AuthPage() {
 				)}
 
 				<div
-					className="mb-8 grid grid-cols-2 border-b border-line-strong"
+					className="auth-tabs mb-9 grid grid-cols-2 rounded-xl border border-line-strong bg-card"
 					role="tablist"
+					data-tab={tab}
 					aria-label="Authentication mode"
 				>
 					{TABS.map(({ id, label }) => {
@@ -84,12 +104,25 @@ function AuthPage() {
 								type="button"
 								role="tab"
 								aria-selected={active}
+								id={`${id}-tab`}
+								aria-controls="auth-panel"
+								tabIndex={active ? 0 : -1}
 								onClick={() => setTab(id)}
-								className={`-mb-px cursor-pointer border-none border-b-2 bg-transparent py-3.5 font-mono text-mono-sm uppercase tracking-mono-md transition-colors duration-150 ${
-									active
-										? 'border-acid text-foreground'
-										: 'border-transparent text-muted-foreground'
-								}`}
+								onKeyDown={(e) => {
+									if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+									e.preventDefault()
+									const next =
+										e.key === 'Home'
+											? 'sign-in'
+											: e.key === 'End'
+												? 'sign-up'
+												: tab === 'sign-in'
+													? 'sign-up'
+													: 'sign-in'
+									setTab(next)
+									document.getElementById(`${next}-tab`)?.focus()
+								}}
+								className="relative cursor-pointer rounded-lg py-4 font-display text-sm sm:text-base font-bold text-muted-foreground transition-colors hover:text-foreground aria-selected:text-on-acid"
 							>
 								{label}
 							</button>
@@ -97,11 +130,25 @@ function AuthPage() {
 					})}
 				</div>
 
-				{tab === 'sign-in' ? (
-					<SignInForm onSuccess={() => navigate({ to: AUTH_SIGN_IN_REDIRECT })} />
-				) : (
-					<SignUpForm onSuccess={() => navigate({ to: AUTH_SIGN_UP_REDIRECT })} />
-				)}
+				<div
+					className="min-h-[24rem]"
+					id="auth-panel"
+					role="tabpanel"
+					aria-labelledby={`${tab}-tab`}
+				>
+					{tab === 'sign-in' ? (
+						<SignInForm onSuccess={() => setCompleted(true)} />
+					) : (
+						<SignUpForm
+							callbackURL={
+								validSlug
+									? `/blog/${encodeURIComponent(slug)}${discussion ? '#comments' : ''}`
+									: '/settings/profile'
+							}
+							onSuccess={() => setCompleted(true)}
+						/>
+					)}
+				</div>
 			</div>
 		</main>
 	)
@@ -170,10 +217,12 @@ function SignInForm({ onSuccess }: SignInFormProps) {
 }
 
 type SignUpFormProps = {
+	callbackURL: string
 	onSuccess: () => void
 }
 
-function SignUpForm({ onSuccess }: SignUpFormProps) {
+function SignUpForm({ onSuccess, callbackURL }: SignUpFormProps) {
+	const check = useTurnstile('signup')
 	const [name, setName] = useState('')
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
@@ -182,6 +231,7 @@ function SignUpForm({ onSuccess }: SignUpFormProps) {
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault()
+		if (loading) return
 		setError(null)
 
 		if (name.trim().length < AUTH_MIN_NAME_LENGTH) {
@@ -196,19 +246,26 @@ function SignUpForm({ onSuccess }: SignUpFormProps) {
 
 		setLoading(true)
 
-		const result = await authClient.signUp.email({
-			name: name.trim(),
-			email,
-			password,
-		})
+		try {
+			const result = await authClient.signUp.email({
+				...(await check.authOptions()),
+				name: name.trim(),
+				callbackURL: new URL(callbackURL, window.location.origin).href,
+				email,
+				password,
+			})
 
-		if (result.error) {
-			setError(result.error.message ?? 'Sign up failed. Please try again.')
+			if (result.error) {
+				setError(result.error.message ?? 'Sign up failed. Please try again.')
+				return
+			}
+
+			onSuccess()
+		} catch {
+			setError('Could not verify or submit. Please try again.')
+		} finally {
 			setLoading(false)
-			return
 		}
-
-		onSuccess()
 	}
 
 	return (
@@ -252,6 +309,10 @@ function SignUpForm({ onSuccess }: SignUpFormProps) {
 				hint={`Minimum ${AUTH_MIN_PASSWORD_LENGTH} characters`}
 			/>
 
+			<p className="text-sm text-muted-foreground">
+				We'll email you a link to verify your address before you can comment or react.
+			</p>
+			{check.widget}
 			<SubmitButton label={AUTH_SIGN_UP_SUBMIT} loading={loading} />
 		</form>
 	)

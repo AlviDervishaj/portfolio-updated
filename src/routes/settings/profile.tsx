@@ -1,4 +1,5 @@
 import { createFileRoute, type ErrorComponentProps } from '@tanstack/react-router'
+import { EmailVerification } from '#/components/EmailVerification.tsx'
 import {
 	SETTINGS_PROFILE_DESCRIPTION,
 	SETTINGS_PROFILE_EMAIL_LABEL,
@@ -58,6 +59,7 @@ function ProfileSection(): React.ReactElement {
 				<ReadOnlyField label={SETTINGS_PROFILE_EMAIL_LABEL} value={user.email} />
 				<ReadOnlyField label={SETTINGS_PROFILE_MEMBER_SINCE_LABEL} value={memberSince} />
 			</dl>
+			<EmailVerification />
 		</article>
 	)
 }

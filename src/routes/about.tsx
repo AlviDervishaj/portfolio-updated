@@ -32,7 +32,6 @@ const SKILLS = [
 	'BetterAuth',
 	'Tailwind CSS',
 	'Bun',
-	'Upstash Redis',
 	'Cloudflare R2',
 	'Resend',
 	'Zod',

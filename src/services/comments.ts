@@ -75,7 +75,7 @@ export async function getCommentsForPost(
 			id: reply.id,
 			authorId: reply.authorId,
 			authorName: reply.authorName,
-			content: reply.content,
+			content: reply.deletedAt ? '' : reply.content,
 			deletedAt: reply.deletedAt,
 			createdAt: reply.createdAt,
 		})
@@ -86,7 +86,7 @@ export async function getCommentsForPost(
 		id: row.id,
 		authorId: row.authorId,
 		authorName: row.authorName,
-		content: row.content,
+		content: row.deletedAt ? '' : row.content,
 		deletedAt: row.deletedAt,
 		createdAt: row.createdAt,
 		replies: repliesByParentId.get(row.id) ?? [],
@@ -99,6 +99,7 @@ export async function getCommentsForPost(
 }
 
 export async function createComment(data: {
+	id?: string
 	postId: string
 	authorId: string
 	authorName: string
@@ -108,12 +109,35 @@ export async function createComment(data: {
 	return db.transaction(async (tx) => {
 		// Serialize this post's mutations before counting active comments and replies.
 		await tx.select({ id: posts.id }).from(posts).where(eq(posts.id, data.postId)).for('update')
-		const [row] = await tx
+		const [inserted] = await tx
 			.insert(comments)
 			.values({ ...data, parentId: data.parentId ?? null })
+			.onConflictDoNothing({ target: comments.id })
 			.returning()
 
-		await syncCommentCount(tx, row.postId)
+		let row = inserted
+		if (inserted) await syncCommentCount(tx, inserted.postId)
+		else {
+			if (!data.id) throw new Error('Comment insert failed')
+			const [existing] = await tx
+				.select()
+				.from(comments)
+				.where(
+					and(
+						eq(comments.id, data.id),
+						eq(comments.authorId, data.authorId),
+						eq(comments.postId, data.postId),
+						isNull(comments.deletedAt),
+					),
+				)
+			if (
+				!existing ||
+				existing.content !== data.content ||
+				existing.parentId !== (data.parentId ?? null)
+			)
+				throw new Error('Comment request conflict')
+			row = existing
+		}
 		return {
 			id: row.id,
 			authorId: row.authorId,

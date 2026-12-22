@@ -30,6 +30,12 @@ import {
 
 let schemaCreated = false
 const databaseUrl = process.env.COMMENTS_TEST_DATABASE_URL
+
+import { getOrCreateDraftToken, revokeDraftToken } from './draftTokens'
+import { createPost, getPublishedPostsPage, publishPost, unpublishPost, updatePost } from './posts'
+import { getReactionState, setReaction } from './reactions.ts'
+import { createTag, getTagsForPost, setTagsForPost } from './tags'
+
 const postId = '00000000-0000-4000-8000-000000000001'
 const otherPostId = '00000000-0000-4000-8000-000000000002'
 const input = { postId, authorId: 'author', authorName: 'Author', content: 'Comment' }
@@ -79,6 +85,84 @@ describe.skipIf(!databaseUrl)('comment mutations with PostgreSQL', () => {
 		await pool.end()
 	})
 
+	it('serializes replayed comments and rejects conflicting requests', async () => {
+		const request = { ...input, id: crypto.randomUUID() }
+		const rows = await Promise.all([createComment(request), createComment(request)])
+		expect(rows[0]).toEqual(rows[1])
+		expect(await countFor()).toBe(1)
+		await expect(createComment({ ...request, authorId: 'other' })).rejects.toThrow('conflict')
+		await expect(createComment({ ...request, content: 'different' })).rejects.toThrow('conflict')
+		await adminSoftDeleteComment(request.id)
+		await expect(createComment(request)).rejects.toThrow('conflict')
+		expect(await countFor()).toBe(0)
+	})
+	it('keeps counts consistent across concurrent reactions and replays', async () => {
+		await Promise.all([
+			setReaction(postId, 'a', 'like'),
+			setReaction(postId, 'a', 'like'),
+			setReaction(postId, 'b', 'dislike'),
+		])
+		expect(await getReactionState(postId, 'a')).toEqual({
+			liked: true,
+			disliked: false,
+			likeCount: 1,
+			dislikeCount: 1,
+		})
+		await setReaction(postId, 'a', 'dislike')
+		await setReaction(postId, 'b', null)
+		await failCountUpdates()
+		await setReaction(postId, 'b', null)
+		await setReaction(postId, 'a', 'dislike')
+		await expect(setReaction(postId, 'a', 'like')).rejects.toThrow()
+		expect(await getReactionState(postId, 'a')).toEqual({
+			liked: false,
+			disliked: true,
+			likeCount: 0,
+			dislikeCount: 1,
+		})
+	})
+
+	it('preserves filtered pagination and excludes drafts from totals', async () => {
+		const tag = await createTag('Tech', 'tech')
+		const draft = await createPost({
+			slug: 'test',
+			title: 'Test',
+			content: 'Content',
+			excerpt: 'Excerpt',
+		})
+		for (const id of [postId, otherPostId, draft.id]) await setTagsForPost(id, [tag.id, tag.id])
+		await publishPost(postId)
+		await publishPost(otherPostId)
+		const page = await getPublishedPostsPage('likes', undefined, 1, 'tech')
+		expect(page.totalCount).toBe(2)
+		expect(page.items[0].id).toBe(otherPostId)
+		expect(
+			(await getPublishedPostsPage('likes', page.nextCursor ?? undefined, 1, 'tech')).items[0].id,
+		).toBe(postId)
+		await expect(setTagsForPost(postId, [crypto.randomUUID()])).rejects.toThrow()
+		expect(await getTagsForPost(postId)).toEqual([tag])
+		await setTagsForPost(postId, [])
+		expect(await getTagsForPost(postId)).toEqual([])
+	})
+	it('keeps repeated draft, edit, preview and publish requests stable', async () => {
+		const data = { slug: 'new', title: 'Test', content: 'Content', excerpt: 'Excerpt' }
+		const draft = await createPost(data)
+		expect(await createPost(data)).toEqual(draft)
+		await expect(createPost({ ...data, title: 'Conflict' })).rejects.toThrow()
+		const edit = await updatePost(draft.id, { title: 'Edited' })
+		expect(await updatePost(draft.id, { title: 'Edited' })).toEqual(edit)
+		const [one, two] = await Promise.all([
+			getOrCreateDraftToken(draft.id),
+			getOrCreateDraftToken(draft.id),
+		])
+		expect(one).toEqual(two)
+		await revokeDraftToken(draft.id)
+		expect((await getOrCreateDraftToken(draft.id)).token).not.toBe(one.token)
+		const live = await publishPost(draft.id)
+		expect(await publishPost(draft.id)).toEqual(live)
+		const hidden = await unpublishPost(draft.id)
+		expect(await unpublishPost(draft.id)).toEqual(hidden)
+	})
 	it('counts replies and retains them beneath a deleted parent', async () => {
 		const parent = await createComment(input)
 		await createComment({ ...input, parentId: parent.id })

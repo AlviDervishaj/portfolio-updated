@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useTurnstile } from '#/components/useTurnstile'
 import {
 	MAX_CONTACT_MESSAGE_LENGTH,
 	MAX_CONTACT_NAME_LENGTH,
@@ -23,25 +24,39 @@ type FormState = {
 const EMPTY_FORM: FormState = { name: '', email: '', subject: '', message: '' }
 
 export function ContactPage() {
+	const check = useTurnstile('contact')
+	const trap = useRef<HTMLInputElement>(null)
+	const requestId = useRef<string | null>(null)
 	const [form, setForm] = useState<FormState>(EMPTY_FORM)
 	const [submitting, setSubmitting] = useState(false)
 	const [success, setSuccess] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 
 	function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
+		requestId.current = null
 		setForm((prev) => ({ ...prev, [key]: value }))
 		setError(null)
 	}
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault()
+		if (submitting) return
 		setSubmitting(true)
 		setError(null)
 		try {
-			const result = await submitContactFormServerFn({ data: form })
+			requestId.current ??= crypto.randomUUID()
+			const result = await submitContactFormServerFn({
+				data: {
+					...form,
+					website: trap.current?.value,
+					requestId: requestId.current,
+					token: await check.challenge(),
+				},
+			})
 			if (!result.success) {
 				setError(result.error)
 			} else {
+				requestId.current = null
 				setSuccess(true)
 				setForm(EMPTY_FORM)
 			}
@@ -81,6 +96,15 @@ export function ContactPage() {
 					)}
 
 					<form onSubmit={handleSubmit} className="flex flex-col gap-6">
+						<input
+							ref={trap}
+							name="website"
+							type="text"
+							className="sr-only"
+							aria-hidden="true"
+							tabIndex={-1}
+							autoComplete="off"
+						/>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<div>
 								<label htmlFor="name" className={LABEL_CLASS}>
@@ -147,6 +171,7 @@ export function ContactPage() {
 						</div>
 
 						<div>
+							{check.widget}
 							<button type="submit" disabled={submitting} className="acid-btn disabled:opacity-50">
 								{submitting ? 'Sending…' : 'Send message'}
 							</button>

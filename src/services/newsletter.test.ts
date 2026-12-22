@@ -89,6 +89,8 @@ describe.skipIf(!databaseUrl)('newsletter lifecycle with PostgreSQL', () => {
 		await subscribeToNewsletter(email)
 		expect((await subscriber()).token).toBe(pending.token)
 		expect(sendEmail).toHaveBeenCalledTimes(3)
+		expect(sendEmail.mock.calls[0][0].idempotencyKey).toBeTruthy()
+		expect(new Set(sendEmail.mock.calls.map(([mail]) => mail.idempotencyKey)).size).toBe(1)
 		expect(await confirmNewsletterSubscription(pending.token)).toBe(true)
 	})
 

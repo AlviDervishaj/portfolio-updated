@@ -4,16 +4,16 @@ type NewsletterWelcomeEmailProps = {
 
 const STYLES = {
 	outer: {
-		backgroundColor: '#0c0c0c',
+		backgroundColor: '#050C17',
 		padding: '40px 16px',
 		fontFamily: 'Manrope, ui-sans-serif, system-ui, sans-serif',
 	},
 	card: {
 		maxWidth: '560px',
 		margin: '0 auto',
-		backgroundColor: '#161616',
+		backgroundColor: '#0b2234',
 		border: '1px solid rgba(240, 237, 232, 0.08)',
-		borderTop: '2px solid #f08e34',
+		borderTop: '2px solid #66C5E6',
 	},
 	cardBody: {
 		padding: '32px',
@@ -24,7 +24,7 @@ const STYLES = {
 		fontSize: '11px',
 		letterSpacing: '0.18em',
 		textTransform: 'uppercase' as const,
-		color: '#f08e34',
+		color: '#66C5E6',
 	},
 	heading: {
 		margin: '0 0 12px',
@@ -33,13 +33,13 @@ const STYLES = {
 		lineHeight: 1.1,
 		letterSpacing: '-0.02em',
 		fontWeight: 700,
-		color: '#f0ede8',
+		color: '#edfaff',
 	},
 	body: {
 		margin: '0 0 24px',
 		fontSize: '15px',
 		lineHeight: 1.7,
-		color: '#8b8780',
+		color: '#a6c4d4',
 	},
 	divider: {
 		margin: '0 0 24px',
@@ -48,7 +48,7 @@ const STYLES = {
 	},
 	unsubscribeLink: {
 		fontSize: '12px',
-		color: '#8b8780',
+		color: '#a6c4d4',
 		textDecoration: 'underline',
 	},
 	footer: {
@@ -59,7 +59,7 @@ const STYLES = {
 		margin: 0,
 		fontFamily: 'JetBrains Mono, ui-monospace, monospace',
 		fontSize: '11px',
-		color: '#8b8780',
+		color: '#a6c4d4',
 	},
 } as const
 

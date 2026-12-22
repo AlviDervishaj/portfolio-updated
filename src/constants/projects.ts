@@ -36,7 +36,7 @@ assistant task show 42`,
 	},
 	{
 		id: 'portfolio',
-		name: 'Portfolio',
+		name: 'shunger.dev',
 		description: 'portfolio.projects.portfolio.description',
 		problem: 'portfolio.projects.portfolio.problem',
 		contribution: 'portfolio.projects.portfolio.contribution',

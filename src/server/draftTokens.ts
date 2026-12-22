@@ -1,7 +1,6 @@
 'use server'
 
 import { createServerFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { ERROR_CODE_FORBIDDEN } from '#/constants/errorCodes.ts'
 import {
@@ -11,35 +10,26 @@ import {
 } from '#/constants/imageTransform.ts'
 import type { DraftToken } from '#/db/schema.ts'
 import { env } from '#/env.ts'
-import { auth } from '#/lib/auth.ts'
 import type { TocEntry } from '#/lib/mdx.ts'
 import { renderMdx } from '#/lib/mdx.ts'
 import { createErrorResponse, createSuccessResponse } from '#/lib/responseFactory.ts'
 import { getOptimizedImageUrl } from '#/lib/storage.ts'
+import { requireAdmin } from '#/server/adminAuth.ts'
 import {
 	getDraftTokenForPost,
+	getOrCreateDraftToken,
 	getPostByDraftToken,
 	revokeDraftToken,
-	upsertDraftToken,
 } from '#/services/draftTokens.ts'
 import type { PostDetail } from '#/services/posts.ts'
 import type { ApiResponse } from '#/types/api.ts'
-
-async function requireAdmin(): Promise<boolean> {
-	const session = await auth.api.getSession({
-		headers: new Headers({ cookie: getRequestHeader('cookie') ?? '' }),
-	})
-	if (!session?.user) return false
-	return session.user.email === env.ADMIN_EMAIL
-}
 
 export const adminGenerateDraftTokenServerFn = createServerFn({ method: 'POST' })
 	.validator((input: unknown) => z.object({ postId: z.uuid() }).parse(input))
 	.handler(async ({ data }): Promise<ApiResponse<{ token: string; previewUrl: string }>> => {
 		const isAdmin = await requireAdmin()
 		if (!isAdmin) return createErrorResponse('Forbidden', ERROR_CODE_FORBIDDEN)
-		const token = crypto.randomUUID()
-		await upsertDraftToken(data.postId, token)
+		const { token } = await getOrCreateDraftToken(data.postId)
 		const previewUrl = `${env.VITE_APP_URL}/preview/${token}`
 		return createSuccessResponse({ token, previewUrl })
 	})

@@ -1,9 +1,10 @@
 import { createFileRoute, type ErrorComponentProps, Link, notFound } from '@tanstack/react-router'
-import { ArrowLeft, Eye, Heart } from 'lucide-react'
+import { ArrowLeft, Clock, Eye, Heart, MessageSquare } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { BookmarkButton } from '#/components/BookmarkButton.tsx'
 import CommentsSection from '#/components/CommentsSection.tsx'
 import { ComponentErrorBoundary } from '#/components/ComponentErrorBoundary.tsx'
+import { EmailVerification } from '#/components/EmailVerification'
 import { PostViewTracker } from '#/components/PostViewTracker.tsx'
 import ReactionBar from '#/components/ReactionBar.tsx'
 import ScrollProgress from '#/components/ScrollProgress.tsx'
@@ -13,7 +14,6 @@ import { SITE_NAME } from '#/constants/seo'
 import { USER } from '#/constants/user'
 import type { Tag } from '#/db/schema.ts'
 import { env } from '#/env.ts'
-import { useLenisInstance } from '#/hooks/useLenis'
 import { authClient } from '#/lib/auth-client.ts'
 import type { TocEntry } from '#/lib/mdx.ts'
 import { getPostBySlugServerFn } from '#/server/posts.ts'
@@ -174,7 +174,6 @@ function PostPageSkeleton() {
 function TableOfContents({ entries }: Readonly<{ entries: TocEntry[] }>) {
 	const [activeId, setActiveId] = useState<string>('')
 	const headingElementsRef = useRef<HTMLElement[]>([])
-	const lenis = useLenisInstance()
 
 	useEffect(() => {
 		headingElementsRef.current = entries
@@ -196,7 +195,7 @@ function TableOfContents({ entries }: Readonly<{ entries: TocEntry[] }>) {
 				const firstVisible = headingElementsRef.current.find((el) => visibleIds.has(el.id))
 				if (firstVisible) setActiveId(firstVisible.id)
 			},
-			{ rootMargin: '-56px 0px -60% 0px', threshold: 0 },
+			{ rootMargin: '-64px 0px -60% 0px', threshold: 0 },
 		)
 
 		for (const el of headingElementsRef.current) {
@@ -209,10 +208,7 @@ function TableOfContents({ entries }: Readonly<{ entries: TocEntry[] }>) {
 	if (entries.length === 0) return null
 
 	return (
-		<nav
-			aria-label="Table of contents"
-			className="sticky top-20 max-h-[calc(100vh-120px)] overflow-y-auto pr-4"
-		>
+		<nav aria-label="Table of contents" className="reader-toc">
 			<p className="mb-4 font-mono text-mono-xs uppercase tracking-mono-lg text-muted-foreground">
 				Contents
 			</p>
@@ -229,18 +225,11 @@ function TableOfContents({ entries }: Readonly<{ entries: TocEntry[] }>) {
 							<a
 								href={`#${entry.id}`}
 								aria-current={isActive ? 'location' : undefined}
-								className={`block font-mono text-mono-lg leading-[1.4] tracking-[0.04em] no-underline transition-colors duration-150 ${
+								className={`block rounded-md px-3 py-2 text-sm leading-relaxed no-underline transition-colors duration-150 ${
 									isActive
-										? 'font-medium text-acid'
+										? 'bg-acid-dim font-medium text-acid'
 										: 'font-normal text-muted-foreground hover:text-foreground'
 								}`}
-								onClick={(e) => {
-									const target = document.getElementById(entry.id)
-									if (target && lenis) {
-										e.preventDefault()
-										lenis.scrollTo(target, { offset: -80 })
-									}
-								}}
 							>
 								{entry.text}
 							</a>
@@ -265,6 +254,7 @@ function PostPage() {
 				year: 'numeric',
 				month: 'long',
 				day: 'numeric',
+				timeZone: 'UTC',
 			})
 		: null
 
@@ -272,110 +262,145 @@ function PostPage() {
 		<>
 			<PostViewTracker postId={post.id} />
 			<ScrollProgress />
-			<main className="mx-auto max-w-300 px-6 py-24">
-				<div
-					className={`grid items-start ${
-						toc.length > 0 ? 'grid-cols-1 gap-10 lg:grid-cols-[1fr_220px]' : 'grid-cols-1'
-					}`}
-				>
-					<article>
-						<header className="mb-16">
-							<div className="mb-10 flex items-center justify-between">
-								<Link
-									to="/blog"
-									className="inline-flex items-center gap-2 font-mono text-mono-sm uppercase tracking-[0.15em] text-muted-foreground no-underline transition-colors duration-150 hover:text-acid"
-								>
-									<ArrowLeft aria-hidden="true" className="size-4" />
-									Writing
-								</Link>
-								<BookmarkButton
-									postId={post.id}
-									initialIsSaved={isSaved}
-									isAuthenticated={!!session?.user}
-								/>
-							</div>
+			<main className="reader">
+				<article>
+					<header className="reader-heading">
+						<div className="reader-actions">
+							<Link
+								to="/blog"
+								className="inline-flex items-center gap-2 font-mono text-mono-sm uppercase tracking-[0.15em] text-muted-foreground no-underline transition-colors duration-150 hover:text-acid"
+							>
+								<ArrowLeft aria-hidden="true" className="size-4" />
+								All articles
+							</Link>
+							<BookmarkButton
+								key={post.id}
+								slug={post.slug}
+								postId={post.id}
+								initialIsSaved={isSaved}
+								isAuthenticated={!!session?.user}
+							/>
+						</div>
 
-							<h1 className="mb-6 mt-0 font-display text-[clamp(2rem,5vw,3.5rem)] font-bold leading-[1.05] tracking-display-tight">
-								{post.title}
-							</h1>
-
-							<p className="mb-8 mt-0 max-w-[60ch] text-[1.05rem] leading-[1.65] text-muted-foreground">
-								{post.excerpt}
-							</p>
-
-							<div className="flex flex-wrap items-center gap-4 border-y border-line-strong py-4 font-mono text-mono-sm uppercase tracking-mono-md text-muted-foreground sm:gap-6">
-								{publishedDate && <span>{publishedDate}</span>}
-								<span>{readingTimeMinutes} min read</span>
-								<span className="flex items-center gap-1.5">
-									<Heart aria-hidden="true" className="size-3.5 text-acid" />
-									{post.likeCount}
-								</span>
-								<span className="flex items-center gap-1.5">
-									<Eye aria-hidden="true" className="size-3.5 text-acid" />
-									{post.viewCount}
-								</span>
-							</div>
+						<div className="reader-intro">
 							{tags.length > 0 && (
-								<div className="mt-4 flex flex-wrap gap-2">
+								<div className="mb-6 flex flex-wrap gap-2">
 									{tags.map((tag) => (
 										<TagBadge key={tag.id} tag={tag} asLink />
 									))}
 								</div>
 							)}
-							{coverImageUrl && (
-								<figure className="m-0 mt-12">
-									<img
-										src={coverImageUrl}
-										alt={post.title}
-										className="block aspect-video w-full border border-line-strong object-cover"
+							<h1>{post.title}</h1>
+							<p>{post.excerpt}</p>
+							<div className="reader-meta">
+								<strong>{USER.FULL_NAME}</strong>
+								{publishedDate && <span>{publishedDate}</span>}
+								<span>
+									<Clock />
+									{readingTimeMinutes} min read
+								</span>
+								<span>
+									<Heart />
+									{post.likeCount}
+									<span className="sr-only"> likes</span>
+								</span>
+								<span>
+									<Eye />
+									{post.viewCount}
+									<span className="sr-only"> views</span>
+								</span>
+								<a href="#comments">
+									<MessageSquare />
+									Discussion
+								</a>
+							</div>
+						</div>
+						{coverImageUrl && (
+							<figure className="m-0 mt-12">
+								<img
+									src={coverImageUrl}
+									alt={post.title}
+									className="block aspect-video w-full rounded-2xl border border-line-strong object-cover"
+								/>
+							</figure>
+						)}
+					</header>
+					<div className={toc.length ? 'reader-grid' : 'reader-grid single'}>
+						{toc.length > 0 && (
+							<aside>
+								<details className="lg:hidden">
+									<summary className="cursor-pointer rounded-lg border border-line-strong px-4 py-3 text-acid">
+										On this page
+									</summary>
+									<nav aria-label="Article sections" className="grid gap-3 p-4">
+										{toc.map((entry) => (
+											<a href={`#${entry.id}`} key={entry.id}>
+												{entry.text}
+											</a>
+										))}
+									</nav>
+								</details>
+								<div className="hidden lg:block">
+									<TableOfContents entries={toc} />
+								</div>
+							</aside>
+						)}
+						<div className="min-w-0">
+							<div
+								className="prose"
+								// biome-ignore lint/security/noDangerouslySetInnerHtml: trusted HTML generated on the server from MDX pipeline
+								dangerouslySetInnerHTML={{ __html: html }}
+							/>
+
+							<div id="reactions" className="reader-feedback">
+								<ComponentErrorBoundary fallback={null}>
+									{session?.user.emailVerified ? (
+										<ReactionBar
+											viewerId={session.user.id}
+											postId={post.id}
+											initialLikeCount={post.likeCount}
+											initialDislikeCount={post.dislikeCount}
+										/>
+									) : session?.user ? (
+										<EmailVerification
+											callbackURL={`/blog/${encodeURIComponent(post.slug)}#comments`}
+										/>
+									) : (
+										<a
+											className="inline-flex items-center gap-2 text-acid"
+											href={`/sign-in?discussion=${encodeURIComponent(post.slug)}`}
+										>
+											<Heart size={18} /> Sign in to react
+										</a>
+									)}
+								</ComponentErrorBoundary>
+							</div>
+
+							<div className="reader-share">
+								<ShareBar url={`${env.VITE_APP_URL}/blog/${post.slug}`} title={post.title} />
+							</div>
+
+							<div id="comments" className="mt-10 border-t border-line-strong pt-10">
+								<ComponentErrorBoundary
+									fallback={
+										<p className="font-mono text-mono-sm text-muted-foreground">
+											Comments are temporarily unavailable.
+										</p>
+									}
+								>
+									<CommentsSection
+										key={post.id}
+										slug={post.slug}
+										postId={post.id}
+										verified={session?.user.emailVerified === true}
+										currentUserId={session?.user?.id}
+										currentUserName={session?.user?.name}
 									/>
-								</figure>
-							)}
-						</header>
-
-						<div
-							className="prose"
-							// biome-ignore lint/security/noDangerouslySetInnerHtml: trusted HTML generated on the server from MDX pipeline
-							dangerouslySetInnerHTML={{ __html: html }}
-						/>
-
-						<div id="reactions" className="mt-20 border-t border-line-strong pt-12">
-							<ComponentErrorBoundary fallback={null}>
-								<ReactionBar
-									postId={post.id}
-									initialLikeCount={post.likeCount}
-									initialDislikeCount={post.dislikeCount}
-								/>
-							</ComponentErrorBoundary>
+								</ComponentErrorBoundary>
+							</div>
 						</div>
-
-						<div className="mt-12 border-t border-line-strong pt-8">
-							<ShareBar url={`${env.VITE_APP_URL}/blog/${post.slug}`} title={post.title} />
-						</div>
-
-						<div id="comments" className="mt-16 border-t border-line-strong pt-12">
-							<ComponentErrorBoundary
-								fallback={
-									<p className="font-mono text-mono-sm text-muted-foreground">
-										Comments are temporarily unavailable.
-									</p>
-								}
-							>
-								<CommentsSection
-									postId={post.id}
-									currentUserId={session?.user?.id}
-									currentUserName={session?.user?.name}
-								/>
-							</ComponentErrorBoundary>
-						</div>
-					</article>
-
-					{toc.length > 0 && (
-						<aside className="hidden lg:block">
-							<TableOfContents entries={toc} />
-						</aside>
-					)}
-				</div>
+					</div>
+				</article>
 			</main>
 		</>
 	)

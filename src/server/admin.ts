@@ -1,7 +1,6 @@
 'use server'
 
 import { createServerFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
 import { and, count, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import {
@@ -17,10 +16,9 @@ import {
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '#/constants/pagination.ts'
 import { db } from '#/db/index.ts'
 import { comments, newsletterSubscribers, posts, reactions } from '#/db/schema.ts'
-import { env } from '#/env.ts'
-import { auth } from '#/lib/auth.ts'
 import { createErrorResponse, createSuccessResponse } from '#/lib/responseFactory.ts'
 import { getPresignedUploadUrl } from '#/lib/storage.ts'
+import { requireAdmin } from '#/server/adminAuth.ts'
 import { adminRestoreComment, adminSoftDeleteComment } from '#/services/comments.ts'
 import type { PostDetail } from '#/services/posts.ts'
 import {
@@ -31,19 +29,6 @@ import {
 	updatePost,
 } from '#/services/posts.ts'
 import type { ApiResponse } from '#/types/api.ts'
-
-async function requireAdmin() {
-	const sessionResult = await auth.api.getSession({
-		headers: new Headers({
-			cookie: getRequestHeader('cookie') ?? '',
-		}),
-	})
-
-	if (!sessionResult?.user) return null
-	if (sessionResult.user.email !== env.ADMIN_EMAIL) return null
-
-	return sessionResult.user
-}
 
 const CreatePostInputSchema = z.object({
 	slug: z.string().min(1).max(MAX_POST_SLUG_LENGTH),

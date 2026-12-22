@@ -15,11 +15,8 @@ export function TagFilter({ tags, activeTag, onChange }: Readonly<TagFilterProps
 			<button
 				type="button"
 				onClick={() => onChange(null)}
-				className={`cursor-pointer border px-2 py-0.5 font-mono text-[0.6rem] uppercase tracking-mono-md transition-colors duration-150 ${
-					activeTag === null
-						? 'border-acid bg-acid text-on-acid'
-						: 'border-line-strong bg-transparent text-muted-foreground hover:border-acid hover:text-acid'
-				}`}
+				aria-pressed={activeTag === null}
+				className="journal-tag"
 			>
 				All
 			</button>

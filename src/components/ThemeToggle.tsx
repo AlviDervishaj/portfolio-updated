@@ -2,17 +2,24 @@ import { useEffect, useState } from 'react'
 
 type ThemeMode = 'light' | 'dark' | 'auto'
 
+function readPreference() {
+	try {
+		return window.localStorage.getItem('theme')
+	} catch {
+		return null
+	}
+}
 function getInitialMode(): ThemeMode {
 	if (typeof window === 'undefined') {
-		return 'auto'
+		return 'dark'
 	}
 
-	const stored = window.localStorage.getItem('theme')
+	const stored = readPreference()
 	if (stored === 'light' || stored === 'dark' || stored === 'auto') {
 		return stored
 	}
 
-	return 'auto'
+	return 'dark'
 }
 
 function applyThemeMode(mode: ThemeMode) {
@@ -32,7 +39,7 @@ function applyThemeMode(mode: ThemeMode) {
 }
 
 export default function ThemeToggle() {
-	const [mode, setMode] = useState<ThemeMode>('auto')
+	const [mode, setMode] = useState<ThemeMode>('dark')
 
 	useEffect(() => {
 		const initialMode = getInitialMode()
@@ -58,7 +65,11 @@ export default function ThemeToggle() {
 		const nextMode: ThemeMode = mode === 'light' ? 'dark' : mode === 'dark' ? 'auto' : 'light'
 		setMode(nextMode)
 		applyThemeMode(nextMode)
-		window.localStorage.setItem('theme', nextMode)
+		try {
+			window.localStorage.setItem('theme', nextMode)
+		} catch {
+			/* Session only */
+		}
 	}
 
 	const label =

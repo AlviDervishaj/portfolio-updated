@@ -1,3 +1,4 @@
+import { useTurnstile } from '#/components/useTurnstile'
 import { i18next } from '#/lib/i18n'
 
 ;('use client')
@@ -8,6 +9,7 @@ import { subscribeNewsletterServerFn } from '#/server/newsletter.ts'
 type SubscribeState = 'idle' | 'pending' | 'success' | 'error'
 
 export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boolean }>) {
+	const check = useTurnstile('newsletter')
 	const [email, setEmail] = useState('')
 	const [state, setState] = useState<SubscribeState>('idle')
 	const [errorMessage, setErrorMessage] = useState('')
@@ -18,7 +20,9 @@ export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boole
 		setState('pending')
 		setErrorMessage('')
 		try {
-			const result = await subscribeNewsletterServerFn({ data: { email } })
+			const result = await subscribeNewsletterServerFn({
+				data: { email, token: await check.challenge() },
+			})
 			if (result.success) {
 				setState('success')
 				setEmail('')
@@ -61,6 +65,7 @@ export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boole
 				</p>
 			)}
 
+			{check.widget}
 			<form onSubmit={handleSubmit} className="flex gap-2">
 				<input
 					type="email"

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Diamond } from 'lucide-react'
 import { useState } from 'react'
+import { useTurnstile } from '#/components/useTurnstile'
 
 import {
 	AUTH_EMAIL_LABEL,
@@ -23,6 +24,7 @@ export const Route = createFileRoute('/forgot-password')({
 })
 
 function ForgotPasswordPage() {
+	const check = useTurnstile('reset')
 	const [email, setEmail] = useState('')
 	const [error, setError] = useState<string | null>(null)
 	const [loading, setLoading] = useState(false)
@@ -30,26 +32,31 @@ function ForgotPasswordPage() {
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault()
+		if (loading) return
 		setError(null)
 		setLoading(true)
 
-		const result = await authClient.requestPasswordReset({
-			email,
-			redirectTo: AUTH_FORGOT_PASSWORD_REDIRECT,
-		})
+		try {
+			const result = await authClient.requestPasswordReset({
+				...(await check.authOptions()),
+				email,
+				redirectTo: AUTH_FORGOT_PASSWORD_REDIRECT,
+			})
 
-		if (result.error) {
-			setError(result.error.message ?? 'Unable to send reset email right now.')
+			if (result.error) {
+				setError(result.error.message ?? 'Unable to send reset email right now.')
+				return
+			}
+			setSubmitted(true)
+		} catch {
+			setError('Could not verify or submit. Please try again.')
+		} finally {
 			setLoading(false)
-			return
 		}
-
-		setSubmitted(true)
-		setLoading(false)
 	}
 
 	return (
-		<main className="flex min-h-[calc(100vh-57px)] items-center justify-center px-6 py-16">
+		<main className="flex min-h-[calc(100vh-65px)] items-center justify-center px-6 py-16">
 			<div className="w-full max-w-[420px]">
 				<div className="mb-12 text-center">
 					<Diamond aria-hidden="true" className="mb-5 inline-block size-6 text-acid" />
@@ -94,6 +101,7 @@ function ForgotPasswordPage() {
 							/>
 						</div>
 
+						{check.widget}
 						<button
 							type="submit"
 							disabled={loading}

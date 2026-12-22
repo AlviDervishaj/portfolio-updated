@@ -20,7 +20,7 @@ describe('approved portfolio brief', (): void => {
 			screen
 				.getAllByRole('heading', { level: 2 })
 				.map((heading): string | null => heading.textContent),
-		).toEqual(['Rite Electric', 'Junior Assistant', 'Portfolio'])
+		).toEqual(['Rite Electric', 'Junior Assistant', 'shunger.dev'])
 		expect(
 			screen.getByRole('link', { name: 'Visit website for Rite Electric' }).getAttribute('href'),
 		).toBe('https://www.riteelectricllc.com')
@@ -100,6 +100,8 @@ describe('approved portfolio brief', (): void => {
 		await screen.findByText("Message sent. I'll reply within two business days.")
 		await waitFor((): void => {
 			expect(submitContact).toHaveBeenCalledTimes(2)
+			expect(submitContact.mock.calls[0][0].data.requestId).toBeTruthy()
+			expect(submitContact.mock.calls[0]).toEqual(submitContact.mock.calls[1])
 		})
 	})
 })

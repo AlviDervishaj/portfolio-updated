@@ -10,20 +10,23 @@ import {
 import type { ReactionState } from '#/services/reactions.ts'
 
 type Props = {
+	viewerId: string
 	postId: string
 	initialLikeCount: number
 	initialDislikeCount: number
 }
 
-function reactionQueryKey(postId: string) {
-	return ['reactions', postId]
-}
-
-export default function ReactionBar({ postId, initialLikeCount, initialDislikeCount }: Props) {
+export default function ReactionBar({
+	postId,
+	initialLikeCount,
+	initialDislikeCount,
+	viewerId,
+}: Props) {
 	const queryClient = useQueryClient()
+	const queryKey = ['reactions', postId, viewerId]
 
 	const { data } = useQuery({
-		queryKey: reactionQueryKey(postId),
+		queryKey,
 		queryFn: async () => {
 			const result = await getReactionStateServerFn({ data: { postId } })
 			if (!result.success) throw new Error(result.error)
@@ -35,6 +38,7 @@ export default function ReactionBar({ postId, initialLikeCount, initialDislikeCo
 			likeCount: initialLikeCount,
 			dislikeCount: initialDislikeCount,
 		} satisfies ReactionState,
+		initialDataUpdatedAt: 0,
 		staleTime: 30_000,
 	})
 
@@ -50,47 +54,30 @@ export default function ReactionBar({ postId, initialLikeCount, initialDislikeCo
 			return result.data
 		},
 		onMutate: async (action) => {
-			await queryClient.cancelQueries({ queryKey: reactionQueryKey(postId) })
-			const previous = queryClient.getQueryData<ReactionState>(reactionQueryKey(postId))
+			await queryClient.cancelQueries({ queryKey })
+			const previous = queryClient.getQueryData<ReactionState>(queryKey)
 
-			queryClient.setQueryData<ReactionState>(reactionQueryKey(postId), (old) => {
+			queryClient.setQueryData<ReactionState>(queryKey, (old) => {
 				if (!old) return old
 
-				if (action.type === 'remove') {
-					return {
-						liked: false,
-						disliked: false,
-						likeCount: old.liked ? old.likeCount - 1 : old.likeCount,
-						dislikeCount: old.disliked ? old.dislikeCount - 1 : old.dislikeCount,
-					}
-				}
-
-				const wasSameType = action.type === 'like' ? old.liked : old.disliked
-				const wasOtherType = action.type === 'like' ? old.disliked : old.liked
-
+				const liked = action.type === 'like'
+				const disliked = action.type === 'dislike'
 				return {
-					liked: action.type === 'like' ? !wasSameType : false,
-					disliked: action.type === 'dislike' ? !wasSameType : false,
-					likeCount:
-						action.type === 'like'
-							? old.likeCount + (wasSameType ? -1 : 1) + (wasOtherType ? 0 : 0)
-							: old.likeCount + (old.liked ? -1 : 0),
-					dislikeCount:
-						action.type === 'dislike'
-							? old.dislikeCount + (wasSameType ? -1 : 1) + (wasOtherType ? 0 : 0)
-							: old.dislikeCount + (old.disliked ? -1 : 0),
+					liked,
+					disliked,
+					likeCount: old.likeCount + Number(liked) - Number(old.liked),
+					dislikeCount: old.dislikeCount + Number(disliked) - Number(old.disliked),
 				}
 			})
-
 			return { previous }
 		},
 		onError: (_err, _action, context) => {
 			if (context?.previous) {
-				queryClient.setQueryData(reactionQueryKey(postId), context.previous)
+				queryClient.setQueryData(queryKey, context.previous)
 			}
 		},
-		onSettled: () => {
-			queryClient.invalidateQueries({ queryKey: reactionQueryKey(postId) })
+		onSuccess: (state) => {
+			queryClient.setQueryData(queryKey, state)
 		},
 	})
 
@@ -125,7 +112,7 @@ export default function ReactionBar({ postId, initialLikeCount, initialDislikeCo
 			/>
 
 			<span className="font-mono text-mono-xs uppercase tracking-mono text-muted-foreground">
-				No account required
+				{mutation.isError ? 'Couldn’t update reaction. Try again.' : ''}
 			</span>
 		</div>
 	)

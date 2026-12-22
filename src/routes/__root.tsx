@@ -5,15 +5,12 @@ import {
 	HeadContent,
 	Scripts,
 } from '@tanstack/react-router'
-import { Analytics } from '@vercel/analytics/react'
-import { SpeedInsights } from '@vercel/speed-insights/react'
 import { ArrowLeft } from 'lucide-react'
 import { SITE_DESCRIPTION } from '#/constants/seo'
 import { USER } from '#/constants/user'
 import { env } from '#/env.ts'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
-import { LenisContext, useLenisSetup } from '../hooks/useLenis'
 import appCss from '../styles.css?url'
 
 const TanStackDevtools = import.meta.env.DEV
@@ -32,7 +29,7 @@ interface MyRouterContext {
 	queryClient: QueryClient
 }
 
-const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
+const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'dark';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;}catch(e){}})();`
 
 function RootErrorComponent({ error }: Readonly<ErrorComponentProps>) {
 	return (
@@ -77,6 +74,7 @@ function NotFound() {
 export const Route = createRootRouteWithContext<MyRouterContext>()({
 	head: () => ({
 		meta: [
+			{ name: 'theme-color', content: '#050C17' },
 			{ charSet: 'utf-8' },
 			{ name: 'viewport', content: 'width=device-width, initial-scale=1' },
 			{ title: `${USER.FULL_NAME} — ${USER.POSITION}` },
@@ -129,16 +127,19 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 })
 
 function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
-	const lenis = useLenisSetup()
-
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en" className="dark" suppressHydrationWarning>
 			<head>
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script to prevent theme flash before hydration
 					dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
 				/>
 				<HeadContent />
+				{(import.meta.env.SSR
+					? env.TURNSTILE_ENABLED === 'true'
+					: !!document.querySelector('meta[name="turnstile-site-key"]')) && (
+					<meta name="turnstile-site-key" content={env.VITE_TURNSTILE_SITE_KEY} />
+				)}
 				{env.VITE_UMAMI_URL && env.VITE_UMAMI_WEBSITE_ID && (
 					<script
 						defer
@@ -151,23 +152,19 @@ function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
 				className="font-sans antialiased wrap-anywhere selection:bg-acid selection:text-on-acid"
 				suppressHydrationWarning
 			>
-				<LenisContext value={lenis}>
-					<Header />
-					{children}
-					<Footer />
-					{import.meta.env.DEV && (
-						<TanStackDevtools
-							config={{ position: 'bottom-right' }}
-							plugins={[
-								{ name: 'Tanstack Router', render: <TanStackRouterDevtoolsPanel /> },
-								...(TanStackQueryDevtools ? [TanStackQueryDevtools] : []),
-							]}
-						/>
-					)}
-					<Scripts />
-					<Analytics />
-					<SpeedInsights />
-				</LenisContext>
+				<Header />
+				{children}
+				<Footer />
+				{import.meta.env.DEV && (
+					<TanStackDevtools
+						config={{ position: 'bottom-right' }}
+						plugins={[
+							{ name: 'Tanstack Router', render: <TanStackRouterDevtoolsPanel /> },
+							...(TanStackQueryDevtools ? [TanStackQueryDevtools] : []),
+						]}
+					/>
+				)}
+				<Scripts />
 			</body>
 		</html>
 	)

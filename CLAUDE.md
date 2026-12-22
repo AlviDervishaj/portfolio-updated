@@ -17,7 +17,7 @@
 | Package Manager | Bun |
 | Email | Resend + React Email |
 | File Storage | Cloudflare R2 |
-| Rate Limiting / Cache | Upstash Redis |
+| Rate limiting | PostgreSQL |
 | Analytics | Umami |
 | MDX Rendering | unified + remark + rehype + Shiki |
 
@@ -64,7 +64,7 @@
 All seven patterns below are in active use in this project. Each must live in its own module.
 
 ### Singleton Pattern
-**Use for:** Database client, Redis client, i18n instance, BetterAuth instance.
+**Use for:** Database client, i18n instance, BetterAuth instance.
 One instance is created and reused across the application. The module itself enforces this — export a single initialized instance, not a class to be instantiated by consumers.
 
 ### Builder Pattern
@@ -110,7 +110,7 @@ src/
     users.ts
   lib/
     auth.ts              # BetterAuth singleton
-    redis.ts             # Upstash singleton
+    abuse.server.ts      # Rolling PostgreSQL limits
     storage.ts           # R2 facade
     email.ts             # Resend facade
     i18n.ts              # i18next singleton
@@ -135,7 +135,7 @@ src/
 
 - Every server function validates its input with a Zod schema before touching the DB.
 - Every server function that mutates state checks authentication and authorization before executing.
-- Rate-limited endpoints check Upstash before any DB access.
+- Enforce limits in PostgreSQL before protected work. Use migrations for the SQL functions.
 - Server functions never return raw Drizzle rows — they return adapter-mapped response types.
 
 ---

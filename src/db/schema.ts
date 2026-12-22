@@ -1,6 +1,7 @@
 import { relations } from 'drizzle-orm'
 import {
 	boolean,
+	index,
 	integer,
 	pgEnum,
 	pgTable,
@@ -239,3 +240,26 @@ export type NewsletterSubscriber = typeof newsletterSubscribers.$inferSelect
 export type NewNewsletterSubscriber = typeof newsletterSubscribers.$inferInsert
 export type SavedPost = typeof savedPosts.$inferSelect
 export type DraftToken = typeof draftTokens.$inferSelect
+
+export const rateLimits = pgTable(
+	'rate_limits',
+	{
+		key: text('key').primaryKey(),
+		hits: integer('hits').notNull(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+	},
+	(t) => [index('rate_limits_expiry').on(t.expiresAt)],
+)
+
+export const rateLimitEvents = pgTable(
+	'rate_limit_events',
+	{
+		key: text('key').notNull(),
+		reservation: uuid('reservation').notNull(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+	},
+	(t) => [
+		primaryKey({ columns: [t.key, t.reservation] }),
+		index('rate_events_expiry').on(t.expiresAt),
+	],
+)

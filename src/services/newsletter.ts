@@ -36,6 +36,7 @@ export async function subscribeToNewsletter(email: string): Promise<void> {
 	if (!subscriber) return
 	const confirmUrl = `${env.VITE_APP_URL}/api/newsletter/confirm?token=${subscriber.token}`
 	await sendEmail({
+		idempotencyKey: `confirm/${subscriber.id}/${subscriber.updatedAt.getTime()}`,
 		to: subscriber.email,
 		subject: 'Confirm your subscription',
 		react: createElement(NewsletterConfirmEmail, { confirmUrl }),
@@ -89,10 +90,20 @@ export async function unsubscribeFromNewsletter(token: string): Promise<boolean>
 	const result = await db
 		.update(newsletterSubscribers)
 		.set({ unsubscribedAt: new Date(), updatedAt: new Date() })
-		.where(eq(newsletterSubscribers.token, token))
+		.where(
+			and(eq(newsletterSubscribers.token, token), isNull(newsletterSubscribers.unsubscribedAt)),
+		)
 		.returning({ id: newsletterSubscribers.id })
 
-	return result.length > 0
+	if (result.length) return true
+	const [existing] = await db
+		.select({ id: newsletterSubscribers.id })
+		.from(newsletterSubscribers)
+		.where(
+			and(eq(newsletterSubscribers.token, token), isNotNull(newsletterSubscribers.unsubscribedAt)),
+		)
+		.limit(1)
+	return Boolean(existing)
 }
 
 export async function getConfirmedSubscriberCount(): Promise<number> {

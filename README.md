@@ -1,269 +1,37 @@
-Welcome to your new TanStack Start app! 
+# shunger.dev
 
-# Getting Started
+Alvi Dervishaj’s portfolio, project archive and blog. Built with TanStack Start, React, Tailwind CSS, Drizzle and PostgreSQL.
 
-To run this application:
+## Local setup
 
-```bash
-bun install
-bun --bun run dev
-```
+Use Node 24 and Bun. Run `bun install --frozen-lockfile`. Copy `.env.example` to `.env.local` on a new checkout and supply development credentials. Use a separate development database. Check the target before running migrations.
 
-# Building For Production
+- `bun run dev` starts Vite.
+- `bun run check` runs Biome. Run `bun run tsc --noEmit` for TypeScript.
+- `bun run test` runs Vitest. For the database suites, point both `COMMENTS_TEST_DATABASE_URL` and `NEWSLETTER_TEST_DATABASE_URL` at a disposable PostgreSQL database named `portfolio_test` on localhost or 127.0.0.1. The suites create and remove separate schemas.
+- `bun run build` generates the Nitro server. Run `node --env-file=.env.local .output/server/index.mjs` for a local production preview.
 
-To build this application for production:
+See [admin access](docs/admin-access.md) for owner verification and setup.
 
-```bash
-bun --bun run build
-```
+## Design and content
 
-## Testing
+Edit the site identity in `src/constants/user.ts`, projects in `src/constants/projects.ts`, and copy in `src/locales`. The default ICEMAN theme uses a 135° gradient from #09344A to #050C17 at 74% with #66C5E6 accents. Saved light and system preferences take precedence. The palette lives in `src/styles.css`. Space Grotesk is bundled under the [SIL Open Font License](src/fonts/Space-Grotesk-LICENSE.txt).
 
-This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
+## Operations
 
-```bash
-bun --bun run test
-```
+- Apply versioned migrations with `bun run db:migrate` against a direct database URL before rolling out the app. Test on an isolated branch first. Schema push alone omits the SQL functions in [migration 0001](drizzle/0001_postgres_limits.sql). For an existing schema without Drizzle history, reconcile the baseline before running migrations.
+- PostgreSQL enforces fixed windows for comments, reactions, newsletter requests and views. The view check and published post increment commit together. Contact, authentication and outbound mail use rolling windows with transaction-scoped locks under READ COMMITTED. No scheduled cleanup is required.
+- Cut over all writers together. Existing counters from the old service do not transfer. Check recent mail usage and allow for the previous 24 hours of sends before enabling the new mail budget. Keep old credentials until production checks and the rollback window are complete. See [monthly costs](docs/monthly-costs.md).
+- Contact forms reuse a request ID until edited or sent. Newsletter confirmation retries use a key tied to the pending subscription. Delivery deduplication depends on Resend’s key retention. Comment IDs protect retries of the same submission. Reloading the page starts a fresh form.
+- Preview links are reused until revoked. Revoke a link before generating a replacement.
+- Umami loads only when both public settings are present. Social previews use the local fonts and bundled resvg WebAssembly. Check `/api/og?title=Portfolio` for a 1200 × 630 PNG after deployment.
 
-## Styling
+### Turnstile activation
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+Create or reuse one Managed widget in [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) for the canonical hostname of `VITE_APP_URL`. Redirect alternate domains to that origin. Use a separate widget for staging. The verifier checks the exact hostname and action, and rejects dummy testing results.
 
-### Removing Tailwind CSS
+Set `VITE_TURNSTILE_SITE_KEY` before building, then configure the server-only `TURNSTILE_SECRET_KEY` and `TURNSTILE_ENABLED=true` on the same deployment. Never expose the secret through a VITE variable. Rebuild and redeploy. No DNS changes are required.
 
-If you prefer not to use Tailwind CSS:
+Test registration, verification resend, password-reset request, contact and newsletter subscription. A request without a token must fail before consuming a PostgreSQL reservation. Existing sign-in and emailed confirmation links remain challenge-free. If a CSP is configured, allow https://challenges.cloudflare.com for scripts and frames.
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Uninstall the packages: `bun install @tailwindcss/vite tailwindcss -D`
-
-## Linting & Formatting
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting. The following scripts are available:
-
-
-```bash
-bun --bun run lint
-bun --bun run format
-bun --bun run check
-```
-
-
-## Shadcn
-
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-
-## T3Env
-
-- You can use T3Env to add type safety to your environment variables.
-- Add Environment variables to the `src/env.mjs` file.
-- Use the environment variables in your code.
-
-### Usage
-
-```ts
-import { env } from "#/env";
-
-console.log(env.VITE_APP_TITLE);
-```
-
-
-
-
-
-## Setting up Better Auth
-
-1. Generate and set the `BETTER_AUTH_SECRET` environment variable in your `.env.local`:
-
-   ```bash
-   bunx --bun @better-auth/cli secret
-   ```
-
-2. Visit the [Better Auth documentation](https://www.better-auth.com) to unlock the full potential of authentication in your app.
-
-### Adding a Database (Optional)
-
-Better Auth can work in stateless mode, but to persist user data, add a database:
-
-```typescript
-// src/lib/auth.ts
-import { betterAuth } from "better-auth";
-import { Pool } from "pg";
-
-export const auth = betterAuth({
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
-  // ... rest of config
-});
-```
-
-Then run migrations:
-
-```bash
-bunx --bun @better-auth/cli migrate
-```
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Demo files
-
-Files prefixed with `demo` can be safely deleted. They are there to provide a starting point for you to play around with the features you've installed.
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
-
-## Node version
-
-Use Node.js 24 LTS, pinned in `.node-version` and `package.json`, for development and builds. Select that version with your Node version manager before running `bun run build`; Node 26 emits an upstream Tailwind loader deprecation.
+When enabled, missing keys or a Cloudflare outage block protected submissions. The widget loads on submit. A retry gets a fresh challenge while an unchanged contact submission keeps its request ID. Set `TURNSTILE_ENABLED=false` and redeploy to deliberately disable challenges while retaining the application limits. Unconfigured environments default to disabled.

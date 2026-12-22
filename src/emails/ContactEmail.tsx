@@ -7,16 +7,16 @@ type ContactEmailProps = {
 
 const STYLES = {
 	outer: {
-		backgroundColor: '#0c0c0c',
+		backgroundColor: '#050C17',
 		padding: '40px 16px',
 		fontFamily: 'Manrope, ui-sans-serif, system-ui, sans-serif',
 	},
 	card: {
 		maxWidth: '560px',
 		margin: '0 auto',
-		backgroundColor: '#161616',
+		backgroundColor: '#0b2234',
 		border: '1px solid rgba(240, 237, 232, 0.08)',
-		borderTop: '2px solid #f08e34',
+		borderTop: '2px solid #66C5E6',
 	},
 	cardBody: {
 		padding: '32px',
@@ -27,7 +27,7 @@ const STYLES = {
 		fontSize: '11px',
 		letterSpacing: '0.18em',
 		textTransform: 'uppercase' as const,
-		color: '#f08e34',
+		color: '#66C5E6',
 	},
 	heading: {
 		margin: '0 0 24px',
@@ -36,13 +36,13 @@ const STYLES = {
 		lineHeight: 1.1,
 		letterSpacing: '-0.02em',
 		fontWeight: 700,
-		color: '#f0ede8',
+		color: '#edfaff',
 	},
 	senderBlock: {
 		margin: '0 0 24px',
 		padding: '16px',
-		backgroundColor: '#1c1c1c',
-		borderLeft: '3px solid #f08e34',
+		backgroundColor: '#103246',
+		borderLeft: '3px solid #66C5E6',
 	},
 	senderLabel: {
 		margin: '0 0 6px',
@@ -50,17 +50,17 @@ const STYLES = {
 		fontSize: '10px',
 		letterSpacing: '0.14em',
 		textTransform: 'uppercase' as const,
-		color: '#8b8780',
+		color: '#a6c4d4',
 	},
 	senderName: {
 		margin: '0 0 2px',
 		fontSize: '14px',
 		fontWeight: 600,
-		color: '#f0ede8',
+		color: '#edfaff',
 	},
 	senderEmail: {
 		fontSize: '13px',
-		color: '#f08e34',
+		color: '#66C5E6',
 		textDecoration: 'none',
 	},
 	messageLabel: {
@@ -69,13 +69,13 @@ const STYLES = {
 		fontSize: '10px',
 		letterSpacing: '0.14em',
 		textTransform: 'uppercase' as const,
-		color: '#8b8780',
+		color: '#a6c4d4',
 	},
 	messageText: {
 		margin: '0',
 		fontSize: '15px',
 		lineHeight: 1.75,
-		color: '#f0ede8',
+		color: '#edfaff',
 		whiteSpace: 'pre-wrap' as const,
 	},
 	footer: {
@@ -86,7 +86,7 @@ const STYLES = {
 		margin: 0,
 		fontFamily: 'JetBrains Mono, ui-monospace, monospace',
 		fontSize: '11px',
-		color: '#8b8780',
+		color: '#a6c4d4',
 	},
 } as const
 

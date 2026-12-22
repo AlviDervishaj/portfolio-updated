@@ -6,16 +6,16 @@ import type { DraftToken } from '#/db/schema.ts'
 import { draftTokens, posts } from '#/db/schema.ts'
 import type { PostDetail } from '#/services/posts.ts'
 
-export async function upsertDraftToken(postId: string, token: string): Promise<DraftToken> {
+export async function getOrCreateDraftToken(postId: string): Promise<DraftToken> {
 	const [row] = await db
 		.insert(draftTokens)
-		.values({ postId, token })
-		.onConflictDoUpdate({
-			target: draftTokens.postId,
-			set: { token },
-		})
+		.values({ postId, token: crypto.randomUUID() })
+		.onConflictDoNothing({ target: draftTokens.postId })
 		.returning()
-	return row
+	if (row) return row
+	const existing = await getDraftTokenForPost(postId)
+	if (!existing) throw new Error('Preview link revoked')
+	return existing
 }
 
 export async function revokeDraftToken(postId: string): Promise<void> {

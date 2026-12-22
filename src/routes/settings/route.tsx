@@ -4,9 +4,9 @@ import {
 	Link,
 	Outlet,
 	redirect,
-	useRouterState,
 } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import SlidingNav from '#/components/SlidingNav'
 import {
 	SETTINGS_PROFILE_TITLE,
 	SETTINGS_SECURITY_TITLE,
@@ -39,8 +39,6 @@ export const Route = createFileRoute('/settings')({
 })
 
 function SettingsLayout(): React.ReactElement {
-	const { location } = useRouterState()
-
 	return (
 		<main className="mx-auto max-w-[1000px] px-6 py-16">
 			<header className="mb-12">
@@ -54,21 +52,13 @@ function SettingsLayout(): React.ReactElement {
 
 			<div className="grid grid-cols-1 gap-12 md:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
 				<aside>
-					<nav aria-label="Settings sections" className="flex flex-col gap-1">
-						{SETTINGS_NAV.map(({ to, label }) => {
-							const active = location.pathname === to
-							return (
-								<Link
-									key={to}
-									to={to}
-									data-active={active ? 'true' : 'false'}
-									className="border-l-2 border-transparent px-3 py-2.5 font-mono text-mono-md uppercase tracking-mono-md text-muted-foreground no-underline transition-[color,border-color] duration-150 data-[active=true]:border-acid data-[active=true]:text-foreground"
-								>
-									{label}
-								</Link>
-							)
-						})}
-					</nav>
+					<SlidingNav aria-label="Settings sections" className="flex flex-col gap-2">
+						{SETTINGS_NAV.map(({ to, label }) => (
+							<Link key={to} to={to} activeOptions={{ includeSearch: false }} className="nav-item">
+								{label}
+							</Link>
+						))}
+					</SlidingNav>
 				</aside>
 
 				<section>

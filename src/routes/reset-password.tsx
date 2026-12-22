@@ -76,7 +76,7 @@ function ResetPasswordPage() {
 	}
 
 	return (
-		<main className="flex min-h-[calc(100vh-57px)] items-center justify-center px-6 py-16">
+		<main className="flex min-h-[calc(100vh-65px)] items-center justify-center px-6 py-16">
 			<div className="w-full max-w-[420px]">
 				<div className="mb-12 text-center">
 					<Diamond aria-hidden="true" className="mb-5 inline-block size-6 text-acid" />

@@ -4,9 +4,9 @@ import {
 	Link,
 	Outlet,
 	redirect,
-	useRouterState,
 } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import SlidingNav from '#/components/SlidingNav'
 import { USER } from '#/constants/user'
 import { adminHasAccessServerFn } from '#/server/admin.ts'
 
@@ -29,8 +29,6 @@ export const Route = createFileRoute('/admin')({
 })
 
 function AdminLayout(): React.ReactElement {
-	const { location } = useRouterState()
-
 	return (
 		<main className="mx-auto max-w-[1400px] px-6 py-24">
 			<header className="mb-10 border-b border-line-strong pb-6">
@@ -42,24 +40,13 @@ function AdminLayout(): React.ReactElement {
 				</h1>
 			</header>
 
-			<nav
-				aria-label="Admin sections"
-				className="mb-10 flex gap-1 border-b border-line-strong pb-0"
-			>
-				{ADMIN_NAV.map(({ to, label }) => {
-					const active = location.pathname.startsWith(to)
-					return (
-						<Link
-							key={to}
-							to={to}
-							data-active={active ? 'true' : 'false'}
-							className="-mb-px border-b-2 border-transparent px-4 py-2.5 font-mono text-mono-xs uppercase tracking-mono-md text-muted-foreground no-underline transition-[color,border-color] duration-150 data-[active=true]:border-acid data-[active=true]:text-foreground"
-						>
-							{label}
-						</Link>
-					)
-				})}
-			</nav>
+			<SlidingNav aria-label="Admin sections" className="mb-10 flex flex-wrap gap-2">
+				{ADMIN_NAV.map(({ to, label }) => (
+					<Link key={to} to={to} activeOptions={{ includeSearch: false }} className="nav-item">
+						{label}
+					</Link>
+				))}
+			</SlidingNav>
 
 			<Outlet />
 		</main>

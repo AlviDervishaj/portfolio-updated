@@ -1,7 +1,6 @@
 'use server'
 
 import { createServerFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { MAX_COMMENT_LENGTH } from '#/constants/content.ts'
 import {
@@ -15,7 +14,6 @@ import {
 	COMMENT_RATE_LIMIT_REQUESTS,
 	COMMENT_RATE_LIMIT_WINDOW_SECONDS,
 } from '#/constants/rateLimit.ts'
-import { auth } from '#/lib/auth.ts'
 import { buildRateLimitKey, checkRateLimit } from '#/lib/rateLimit.ts'
 import { createErrorResponse, createSuccessResponse } from '#/lib/responseFactory.ts'
 import type { CommentsPage, CommentWithReplies } from '#/services/comments.ts'
@@ -26,6 +24,7 @@ import {
 	softDeleteComment,
 } from '#/services/comments.ts'
 import type { ApiResponse } from '#/types/api.ts'
+import { currentSession, verifiedUser } from './visitor'
 
 const GetCommentsInputSchema = z.object({
 	postId: z.uuid(),
@@ -34,6 +33,7 @@ const GetCommentsInputSchema = z.object({
 })
 
 const CreateCommentInputSchema = z.object({
+	id: z.uuid(),
 	postId: z.uuid(),
 	content: z.string().min(1).max(MAX_COMMENT_LENGTH),
 	parentId: z.uuid().optional(),
@@ -42,16 +42,6 @@ const CreateCommentInputSchema = z.object({
 const DeleteCommentInputSchema = z.object({
 	commentId: z.uuid(),
 })
-
-async function requireSession() {
-	const sessionResult = await auth.api.getSession({
-		headers: new Headers({
-			cookie: getRequestHeader('cookie') ?? '',
-		}),
-	})
-
-	return sessionResult ?? null
-}
 
 export const getCommentsServerFn = createServerFn({ method: 'GET' })
 	.validator((input: unknown) => GetCommentsInputSchema.parse(input))
@@ -63,13 +53,16 @@ export const getCommentsServerFn = createServerFn({ method: 'GET' })
 export const createCommentServerFn = createServerFn({ method: 'POST' })
 	.validator((input: unknown) => CreateCommentInputSchema.parse(input))
 	.handler(async ({ data }): Promise<ApiResponse<CommentWithReplies>> => {
-		const session = await requireSession()
+		const user = await verifiedUser()
 
-		if (!session) {
-			return createErrorResponse('You must be logged in to comment.', ERROR_CODE_UNAUTHORIZED)
+		if (!user) {
+			return createErrorResponse(
+				'Sign in and verify your email to comment.',
+				ERROR_CODE_UNAUTHORIZED,
+			)
 		}
 
-		const rateLimitKey = buildRateLimitKey('comment', session.user.id)
+		const rateLimitKey = buildRateLimitKey('comment', user.id)
 		const rateLimit = await checkRateLimit(
 			rateLimitKey,
 			COMMENT_RATE_LIMIT_REQUESTS,
@@ -81,9 +74,10 @@ export const createCommentServerFn = createServerFn({ method: 'POST' })
 		}
 
 		const comment = await createComment({
+			id: data.id,
 			postId: data.postId,
-			authorId: session.user.id,
-			authorName: session.user.name,
+			authorId: user.id,
+			authorName: user.name,
 			content: data.content,
 			parentId: data.parentId,
 		})
@@ -94,7 +88,7 @@ export const createCommentServerFn = createServerFn({ method: 'POST' })
 export const deleteCommentServerFn = createServerFn({ method: 'POST' })
 	.validator((input: unknown) => DeleteCommentInputSchema.parse(input))
 	.handler(async ({ data }): Promise<ApiResponse<{ deleted: boolean }>> => {
-		const session = await requireSession()
+		const session = await currentSession()
 
 		if (!session) {
 			return createErrorResponse(

@@ -1,15 +1,21 @@
 'use server'
 
 import { createServerFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
+import { getRequestHeaders } from '@tanstack/react-start/server'
 import { z } from 'zod'
-import { ERROR_CODE_NOT_FOUND, ERROR_CODE_RATE_LIMITED } from '#/constants/errorCodes.ts'
+import {
+	ERROR_CODE_FORBIDDEN,
+	ERROR_CODE_NOT_FOUND,
+	ERROR_CODE_RATE_LIMITED,
+} from '#/constants/errorCodes.ts'
 import {
 	NEWSLETTER_RATE_LIMIT_REQUESTS,
 	NEWSLETTER_RATE_LIMIT_WINDOW_SECONDS,
 } from '#/constants/rateLimit.ts'
+import { clientIP } from '#/lib/abuse.server'
 import { buildRateLimitKey, checkRateLimit } from '#/lib/rateLimit.ts'
 import { createErrorResponse, createSuccessResponse } from '#/lib/responseFactory.ts'
+import { verifyChallenge } from '#/lib/turnstile.server'
 import {
 	confirmNewsletterSubscription,
 	subscribeToNewsletter,
@@ -18,9 +24,13 @@ import {
 import type { ApiResponse } from '#/types/api.ts'
 
 export const subscribeNewsletterServerFn = createServerFn({ method: 'POST' })
-	.validator((input: unknown) => z.object({ email: z.email() }).parse(input))
+	.validator((input: unknown) =>
+		z.object({ token: z.string().max(2048).optional(), email: z.email() }).parse(input),
+	)
 	.handler(async ({ data }): Promise<ApiResponse<null>> => {
-		const ip = getRequestHeader('x-forwarded-for') ?? getRequestHeader('x-real-ip') ?? 'unknown'
+		if (!(await verifyChallenge('newsletter', data.token)))
+			return createErrorResponse('Security check failed. Please try again.', ERROR_CODE_FORBIDDEN)
+		const ip = clientIP(getRequestHeaders())
 		const key = buildRateLimitKey('newsletter', ip)
 		const rateLimit = await checkRateLimit(
 			key,

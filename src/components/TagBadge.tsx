@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { Tag } from '#/db/schema.ts'
 
 type TagBadgeProps = {
@@ -13,22 +14,16 @@ export function TagBadge({
 	active = false,
 	onClick,
 }: Readonly<TagBadgeProps>) {
-	const className = `inline-block cursor-pointer border px-2 py-0.5 font-mono text-[0.6rem] uppercase tracking-mono-md transition-colors duration-150 no-underline ${
-		active
-			? 'border-acid bg-acid text-on-acid'
-			: 'border-line-strong bg-transparent text-muted-foreground hover:border-acid hover:text-acid'
-	}`
-
 	if (asLink) {
 		return (
-			<a href={`/blog?tag=${tag.slug}`} className={className} onClick={onClick}>
+			<Link to="/blog" search={{ tag: tag.slug }} className="journal-tag" onClick={onClick}>
 				{tag.name}
-			</a>
+			</Link>
 		)
 	}
 
 	return (
-		<button type="button" className={className} onClick={onClick}>
+		<button type="button" aria-pressed={active} className="journal-tag" onClick={onClick}>
 			{tag.name}
 		</button>
 	)

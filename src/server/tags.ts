@@ -1,31 +1,20 @@
 'use server'
 
 import { createServerFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { ERROR_CODE_FORBIDDEN } from '#/constants/errorCodes.ts'
 import type { Tag } from '#/db/schema.ts'
-import { env } from '#/env.ts'
-import { auth } from '#/lib/auth.ts'
 import { createErrorResponse, createSuccessResponse } from '#/lib/responseFactory.ts'
-import type { PostSortStrategy, PostsPage } from '#/services/posts.ts'
+import { requireAdmin } from '#/server/adminAuth.ts'
+import { getPublishedPostsPage, type PostsPage } from '#/services/posts.ts'
 import {
 	createTag,
 	deleteTag,
 	getAllTags,
-	getPublishedPostsPageByTag,
 	getTagsForPost,
 	setTagsForPost,
 } from '#/services/tags.ts'
 import type { ApiResponse } from '#/types/api.ts'
-
-async function requireAdmin(): Promise<boolean> {
-	const session = await auth.api.getSession({
-		headers: new Headers({ cookie: getRequestHeader('cookie') ?? '' }),
-	})
-	if (!session?.user) return false
-	return session.user.email === env.ADMIN_EMAIL
-}
 
 export const getTagsServerFn = createServerFn({ method: 'GET' }).handler(
 	async (): Promise<ApiResponse<Tag[]>> => {
@@ -46,12 +35,13 @@ export const getPostsByTagServerFn = createServerFn({ method: 'GET' })
 		z
 			.object({
 				tagSlug: z.string().min(1),
+				cursor: z.string().optional(),
 				strategy: z.enum(['date', 'likes', 'comments']).optional(),
 			})
 			.parse(input),
 	)
 	.handler(async ({ data }): Promise<PostsPage> => {
-		return getPublishedPostsPageByTag(data.tagSlug, (data.strategy ?? 'date') as PostSortStrategy)
+		return getPublishedPostsPage(data.strategy, data.cursor, undefined, data.tagSlug)
 	})
 
 export const adminCreateTagServerFn = createServerFn({ method: 'POST' })

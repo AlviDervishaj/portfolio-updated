@@ -8,63 +8,66 @@ type BookmarkButtonProps = {
 	postId: string
 	initialIsSaved: boolean
 	isAuthenticated: boolean
+	slug: string
 }
 
 export function BookmarkButton({
 	postId,
 	initialIsSaved,
 	isAuthenticated,
+	slug,
 }: Readonly<BookmarkButtonProps>) {
 	const [isSaved, setIsSaved] = useState(initialIsSaved)
+	const [failed, setFailed] = useState(false)
 	const [pending, setPending] = useState(false)
 
 	async function handleToggle() {
 		if (!isAuthenticated || pending) return
+		setFailed(false)
 		setPending(true)
 		const optimisticState = !isSaved
 		setIsSaved(optimisticState)
 		try {
-			if (optimisticState) {
-				await savePostServerFn({ data: { postId } })
-			} else {
-				await unsavePostServerFn({ data: { postId } })
-			}
+			const save = optimisticState ? savePostServerFn : unsavePostServerFn
+			const result = await save({ data: { postId } })
+			if (!result.success) throw new Error(result.error)
 		} catch {
+			setFailed(true)
 			setIsSaved(!optimisticState)
 		} finally {
 			setPending(false)
 		}
 	}
 
-	if (!isAuthenticated) {
+	if (!isAuthenticated)
 		return (
+			<a className="save-article" href={`/sign-in?article=${encodeURIComponent(slug)}`}>
+				<Bookmark aria-hidden="true" size={16} />
+				Sign in to save
+			</a>
+		)
+	return (
+		<div>
 			<button
 				type="button"
-				title="Sign in to bookmark"
-				className="cursor-not-allowed text-muted-foreground opacity-40"
-				disabled
-				aria-label="Sign in to bookmark this post"
+				className="save-article"
+				aria-pressed={isSaved}
+				disabled={pending}
+				onClick={handleToggle}
+				aria-label={isSaved ? 'Remove bookmark' : 'Bookmark this post'}
 			>
-				<Bookmark aria-hidden="true" className="size-4" />
+				{isSaved ? (
+					<BookmarkCheck aria-hidden="true" size={16} />
+				) : (
+					<Bookmark aria-hidden="true" size={16} />
+				)}
+				{isSaved ? 'Saved' : 'Save'}
 			</button>
-		)
-	}
-
-	return (
-		<button
-			type="button"
-			onClick={handleToggle}
-			disabled={pending}
-			aria-label={isSaved ? 'Remove bookmark' : 'Bookmark this post'}
-			className={`cursor-pointer border-none bg-transparent transition-colors duration-150 disabled:opacity-40 ${
-				isSaved ? 'text-acid' : 'text-muted-foreground hover:text-acid'
-			}`}
-		>
-			{isSaved ? (
-				<BookmarkCheck aria-hidden="true" className="size-4" />
-			) : (
-				<Bookmark aria-hidden="true" className="size-4" />
+			{failed && (
+				<p role="alert" className="text-sm">
+					Couldn’t update bookmark. Try again.
+				</p>
 			)}
-		</button>
+		</div>
 	)
 }

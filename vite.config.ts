@@ -20,7 +20,6 @@ const SERVER_ONLY_SOURCE_PATTERNS = [
 	/\/src\/services\//,
 	/\/src\/lib\/auth\.ts/,
 	/\/src\/lib\/mdx\.ts/,
-	/\/src\/lib\/redis\.ts/,
 	/\/src\/lib\/storage\.ts/,
 	/\/src\/lib\/email\.ts/,
 	/\/src\/lib\/rateLimit\.ts/,

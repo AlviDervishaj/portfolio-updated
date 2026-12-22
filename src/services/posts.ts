@@ -1,10 +1,12 @@
 'use server'
 
-import { and, count, desc, eq, lt, or, sql } from 'drizzle-orm'
-
+import { and, count, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
+import { z } from 'zod'
 import { DEFAULT_PAGE_SIZE } from '#/constants/pagination.ts'
+import { VIEW_RATE_LIMIT_REQUESTS, VIEW_RATE_LIMIT_WINDOW_SECONDS } from '#/constants/rateLimit.ts'
 import { db } from '#/db/index.ts'
-import { posts } from '#/db/schema.ts'
+import { takeLimit } from '#/db/limits.ts'
+import { posts, postTags, tags } from '#/db/schema.ts'
 
 export type PostSummary = {
 	id: string
@@ -29,7 +31,7 @@ export type PostsPage = {
 	totalCount: number
 }
 
-const POST_SUMMARY_COLUMNS = {
+export const POST_SUMMARY_COLUMNS = {
 	id: posts.id,
 	slug: posts.slug,
 	title: posts.title,
@@ -49,10 +51,18 @@ function applySortStrategy(strategy: PostSortStrategy) {
 }
 
 function buildCursorFilter(cursor: string, strategy: PostSortStrategy) {
-	const [cursorId, cursorValue] = cursor.split(':')
+	const separator = cursor.indexOf(':')
+	const cursorId = z.uuid().parse(cursor.slice(0, separator))
+	const cursorValue = cursor.slice(separator + 1)
+	if (strategy === 'date') z.iso.datetime().parse(cursorValue)
+	else
+		z.string()
+			.regex(/^\d+$/)
+			.refine((value) => Number.isSafeInteger(Number(value)))
+			.parse(cursorValue)
 
 	if (strategy === 'likes') {
-		const likeCount = Number.parseInt(cursorValue, 10)
+		const likeCount = Number(cursorValue)
 		return or(
 			lt(posts.likeCount, likeCount),
 			and(eq(posts.likeCount, likeCount), lt(posts.id, cursorId)),
@@ -60,7 +70,7 @@ function buildCursorFilter(cursor: string, strategy: PostSortStrategy) {
 	}
 
 	if (strategy === 'comments') {
-		const commentCount = Number.parseInt(cursorValue, 10)
+		const commentCount = Number(cursorValue)
 		return or(
 			lt(posts.commentCount, commentCount),
 			and(eq(posts.commentCount, commentCount), lt(posts.id, cursorId)),
@@ -84,17 +94,31 @@ export async function getPublishedPostsPage(
 	strategy: PostSortStrategy = 'date',
 	cursor?: string,
 	limit: number = DEFAULT_PAGE_SIZE,
+	tagSlug?: string,
 ): Promise<PostsPage> {
+	const published = and(
+		eq(posts.status, 'published'),
+		tagSlug === undefined
+			? undefined
+			: inArray(
+					posts.id,
+					db
+						.select({ id: postTags.postId })
+						.from(postTags)
+						.innerJoin(tags, eq(tags.id, postTags.tagId))
+						.where(eq(tags.slug, tagSlug)),
+				),
+	)
 	const cursorFilter = cursor ? buildCursorFilter(cursor, strategy) : undefined
 
 	const [rows, [countRow]] = await Promise.all([
 		db
 			.select(POST_SUMMARY_COLUMNS)
 			.from(posts)
-			.where(and(eq(posts.status, 'published'), cursorFilter))
+			.where(and(published, cursorFilter))
 			.orderBy(applySortStrategy(strategy), desc(posts.id))
 			.limit(limit + 1),
-		db.select({ total: count() }).from(posts).where(eq(posts.status, 'published')),
+		db.select({ total: count() }).from(posts).where(published),
 	])
 
 	const hasNextPage = rows.length > limit
@@ -129,28 +153,61 @@ export async function getAllPublishedSlugs(): Promise<string[]> {
 	return rows.map((r) => r.slug)
 }
 
-export async function incrementPostViewCount(postId: string): Promise<void> {
-	await db
-		.update(posts)
-		.set({ viewCount: sql<number>`${posts.viewCount} + 1` })
-		.where(eq(posts.id, postId))
+export async function incrementPostViewCount(postId: string, key: string): Promise<void> {
+	// Materialize once, even if the post update waits for a concurrent writer.
+	await db.execute(sql`with permitted as materialized (
+ select ${takeLimit(key, VIEW_RATE_LIMIT_REQUESTS, VIEW_RATE_LIMIT_WINDOW_SECONDS)} as ok
+ where exists (select from posts where id=${postId} and status='published')
+ ) update posts set view_count=view_count+1 where id=${postId} and status='published'
+ and (select ok from permitted)`)
 }
 
 export async function createPost(data: typeof posts.$inferInsert): Promise<PostDetail> {
-	const [row] = await db.insert(posts).values(data).returning()
+	const [row] = await db
+		.insert(posts)
+		.values(data)
+		.onConflictDoNothing({ target: posts.slug })
+		.returning()
+	if (!row) {
+		const existing = await getPostBySlug(data.slug)
+		if (
+			existing &&
+			existing.status === 'draft' &&
+			existing.title === data.title &&
+			existing.content === data.content &&
+			existing.excerpt === data.excerpt &&
+			existing.coverImageKey === (data.coverImageKey ?? null)
+		)
+			return existing
+		throw new Error('Post slug already in use')
+	}
 	return row
 }
 
+async function findPost(postId: string) {
+	const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1)
+	return post ?? null
+}
 export async function updatePost(
 	postId: string,
-	data: Partial<typeof posts.$inferInsert>,
+	data: Partial<Pick<PostDetail, 'slug' | 'title' | 'excerpt' | 'content' | 'coverImageKey'>>,
 ): Promise<PostDetail | null> {
 	const [row] = await db
 		.update(posts)
 		.set({ ...data, updatedAt: new Date() })
-		.where(eq(posts.id, postId))
+		.where(
+			and(
+				eq(posts.id, postId),
+				or(
+					...(Object.keys(data) as (keyof typeof data)[])
+						.filter((k) => data[k] !== undefined)
+						.map((k) => sql`${posts[k]} is distinct from ${data[k]}`),
+					sql`false`,
+				),
+			),
+		)
 		.returning()
-	return row ?? null
+	return row ?? findPost(postId)
 }
 
 export async function publishPost(postId: string): Promise<PostDetail | null> {
@@ -163,7 +220,9 @@ export async function publishPost(postId: string): Promise<PostDetail | null> {
 		})
 		.where(and(eq(posts.id, postId), eq(posts.status, 'draft')))
 		.returning()
-	return row ?? null
+	if (row) return row
+	const current = await findPost(postId)
+	return current?.status === 'published' ? current : null
 }
 
 export async function unpublishPost(postId: string): Promise<PostDetail | null> {
@@ -172,33 +231,7 @@ export async function unpublishPost(postId: string): Promise<PostDetail | null> 
 		.set({ status: 'draft', updatedAt: new Date() })
 		.where(and(eq(posts.id, postId), eq(posts.status, 'published')))
 		.returning()
-	return row ?? null
-}
-
-export async function getPostStats(postId: string): Promise<{
-	likeCount: number
-	dislikeCount: number
-	commentCount: number
-} | null> {
-	const [row] = await db
-		.select({
-			likeCount: posts.likeCount,
-			dislikeCount: posts.dislikeCount,
-			commentCount: posts.commentCount,
-		})
-		.from(posts)
-		.where(eq(posts.id, postId))
-		.limit(1)
-	return row ?? null
-}
-
-export async function syncPostReactionCounts(postId: string): Promise<void> {
-	await db
-		.update(posts)
-		.set({
-			likeCount: sql<number>`(select count(*) from reactions where post_id = ${postId} and type = 'like' and deleted_at is null)`,
-			dislikeCount: sql<number>`(select count(*) from reactions where post_id = ${postId} and type = 'dislike' and deleted_at is null)`,
-			updatedAt: new Date(),
-		})
-		.where(eq(posts.id, postId))
+	if (row) return row
+	const current = await findPost(postId)
+	return current?.status === 'draft' ? current : null
 }
