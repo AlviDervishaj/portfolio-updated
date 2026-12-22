@@ -89,8 +89,8 @@ export const auth = betterAuth({
 		},
 	},
 	plugins: [
-		tanstackStartCookies(),
 		dash(),
 		customSession(async ({ user, session }) => ({ user, session, isAdmin: isAdminUser(user) })),
+		tanstackStartCookies(),
 	],
 })

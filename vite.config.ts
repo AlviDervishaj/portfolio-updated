@@ -1,3 +1,5 @@
+import { copyFile, mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { devtools } from '@tanstack/devtools-vite'
@@ -77,8 +79,19 @@ const config = defineConfig(({ mode }) => {
 			tanstackStart(),
 			nitro({
 				alias: { 'shiki/wasm': fileURLToPath(import.meta.resolve('shiki/dist/wasm.mjs')) },
-				traceDeps: ['pg'],
+				// HarfBuzz loads its WASM relative to its CommonJS module directory.
+				traceDeps: ['pg', 'harfbuzzjs'],
 				hooks: {
+					async compiled(nitro) {
+						if (nitro.options.dev) return
+						// Nitro's dependency tracer misses the dynamically loaded sibling WASM.
+						const dir = join(nitro.options.output.serverDir, 'node_modules/harfbuzzjs')
+						await mkdir(dir, { recursive: true })
+						await copyFile(
+							fileURLToPath(import.meta.resolve('harfbuzzjs/hb.wasm')),
+							join(dir, 'hb.wasm'),
+						)
+					},
 					'rollup:before': (_nitro, config) => {
 						const previous = config.onwarn
 						config.onwarn = (warning, warn) => {
@@ -110,6 +123,7 @@ const config = defineConfig(({ mode }) => {
 		},
 		ssr: {
 			external: [
+				'harfbuzzjs',
 				'pg',
 				'pg-native',
 				'drizzle-orm',
