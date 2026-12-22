@@ -82,17 +82,17 @@ const config = defineConfig(({ mode }) => {
 				// HarfBuzz loads its WASM relative to its CommonJS module directory.
 				traceDeps: ['pg', 'harfbuzzjs'],
 				hooks: {
-					async compiled(nitro) {
-						if (nitro.options.dev) return
-						// Nitro's dependency tracer misses the dynamically loaded sibling WASM.
-						const dir = join(nitro.options.output.serverDir, 'node_modules/harfbuzzjs')
-						await mkdir(dir, { recursive: true })
-						await copyFile(
-							fileURLToPath(import.meta.resolve('harfbuzzjs/hb.wasm')),
-							join(dir, 'hb.wasm'),
-						)
-					},
-					'rollup:before': (_nitro, config) => {
+					'rollup:before': (nitro, config) => {
+						nitro.hooks.hook('compiled', async () => {
+							if (nitro.options.dev) return
+							// Nitro's dependency tracer misses the dynamically loaded sibling WASM.
+							const dir = join(nitro.options.output.serverDir, 'node_modules/harfbuzzjs')
+							await mkdir(dir, { recursive: true })
+							await copyFile(
+								fileURLToPath(import.meta.resolve('harfbuzzjs/hb.wasm')),
+								join(dir, 'hb.wasm'),
+							)
+						})
 						const previous = config.onwarn
 						config.onwarn = (warning, warn) => {
 							if (previous) onwarn(warning, () => previous(warning, warn))
