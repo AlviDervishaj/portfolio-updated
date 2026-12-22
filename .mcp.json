@@ -3,6 +3,25 @@
     "neon": {
       "type": "http",
       "url": "https://mcp.neon.tech/mcp"
+    },
+    "cloudflare": {
+      "type": "http",
+      "url": "https://mcp.cloudflare.com/mcp"
+    },
+    "umami": {
+      "type": "http",
+      "url": "https://cloud.umami.is/mcp",
+      "headers": {
+        "Authorization": "Bearer ${UMAMI_API_KEY}"
+      }
+    },
+    "resend": {
+      "type": "http",
+      "url": "https://mcp.resend.com/mcp"
+    },
+    "vercel": {
+      "type": "http",
+      "url": "https://mcp.vercel.com"
     }
   }
 }

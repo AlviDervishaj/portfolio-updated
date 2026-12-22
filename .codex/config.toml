@@ -1,0 +1,15 @@
+[mcp_servers.Neon]
+url = "https://mcp.neon.tech/mcp"
+
+[mcp_servers.cloudflare]
+url = "https://mcp.cloudflare.com/mcp"
+
+[mcp_servers.umami]
+url = "https://cloud.umami.is/mcp"
+bearer_token_env_var = "UMAMI_API_KEY"
+
+[mcp_servers.resend]
+url = "https://mcp.resend.com/mcp"
+
+[mcp_servers.vercel]
+url = "https://mcp.vercel.com"
