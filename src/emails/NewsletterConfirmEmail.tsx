@@ -1,99 +1,16 @@
-type NewsletterConfirmEmailProps = {
-	confirmUrl: string
-}
+import { EmailLayout } from './EmailLayout'
 
-const STYLES = {
-	outer: {
-		backgroundColor: '#050C17',
-		padding: '40px 16px',
-		fontFamily: 'Manrope, ui-sans-serif, system-ui, sans-serif',
-	},
-	card: {
-		maxWidth: '560px',
-		margin: '0 auto',
-		backgroundColor: '#0b2234',
-		border: '1px solid rgba(240, 237, 232, 0.08)',
-		borderTop: '2px solid #66C5E6',
-	},
-	cardBody: {
-		padding: '32px',
-	},
-	eyebrow: {
-		margin: '0 0 14px',
-		fontFamily: 'JetBrains Mono, ui-monospace, monospace',
-		fontSize: '11px',
-		letterSpacing: '0.18em',
-		textTransform: 'uppercase' as const,
-		color: '#66C5E6',
-	},
-	heading: {
-		margin: '0 0 12px',
-		fontFamily: 'Space Grotesk, ui-sans-serif, sans-serif',
-		fontSize: '30px',
-		lineHeight: 1.1,
-		letterSpacing: '-0.02em',
-		fontWeight: 700,
-		color: '#edfaff',
-	},
-	body: {
-		margin: '0 0 28px',
-		fontSize: '15px',
-		lineHeight: 1.7,
-		color: '#a6c4d4',
-	},
-	button: {
-		display: 'inline-block',
-		padding: '12px 22px',
-		backgroundColor: '#66C5E6',
-		color: '#1d1b1b',
-		textDecoration: 'none',
-		fontFamily: 'JetBrains Mono, ui-monospace, monospace',
-		fontSize: '12px',
-		letterSpacing: '0.12em',
-		textTransform: 'uppercase' as const,
-		fontWeight: 700,
-	},
-	disclaimer: {
-		margin: '28px 0 0',
-		fontSize: '12px',
-		lineHeight: 1.6,
-		color: '#a6c4d4',
-	},
-	footer: {
-		padding: '16px 32px',
-		borderTop: '1px solid rgba(240, 237, 232, 0.08)',
-	},
-	footerText: {
-		margin: 0,
-		fontFamily: 'JetBrains Mono, ui-monospace, monospace',
-		fontSize: '11px',
-		color: '#a6c4d4',
-	},
-} as const
-
-export function NewsletterConfirmEmail({ confirmUrl }: NewsletterConfirmEmailProps) {
+export function NewsletterConfirmEmail({ confirmUrl }: { confirmUrl: string }) {
 	return (
-		<div style={STYLES.outer}>
-			<div style={STYLES.card}>
-				<div style={STYLES.cardBody}>
-					<p style={STYLES.eyebrow}>Newsletter</p>
-					<h1 style={STYLES.heading}>Confirm your subscription</h1>
-					<p style={STYLES.body}>
-						Click the button below to confirm your email and start receiving updates on TypeScript,
-						full-stack development, and building for the web.
-					</p>
-					<a href={confirmUrl} style={STYLES.button}>
-						Confirm subscription
-					</a>
-					<p style={STYLES.disclaimer}>
-						If you did not request this, you can safely ignore this email.
-					</p>
-				</div>
-
-				<div style={STYLES.footer}>
-					<p style={STYLES.footerText}>shunger.dev</p>
-				</div>
-			</div>
-		</div>
+		<EmailLayout
+			category="Newsletter"
+			title="Confirm your subscription"
+			preview="One more step to get new posts in your inbox."
+			action={{ label: 'Confirm subscription', href: confirmUrl }}
+			note="If you didn’t sign up, ignore this email. You won’t be subscribed."
+		>
+			Confirm your address to get my latest posts about TypeScript, full-stack development and
+			building for the web.
+		</EmailLayout>
 	)
 }

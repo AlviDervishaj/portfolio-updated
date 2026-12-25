@@ -10,6 +10,7 @@ import { createElement } from 'react'
 import { db } from '#/db/index.ts'
 import * as schema from '#/db/schema.ts'
 import PasswordResetEmail from '#/emails/PasswordResetEmail.tsx'
+import { VerificationEmail } from '#/emails/VerificationEmail'
 import { env } from '#/env.ts'
 import { sendEmail } from '#/lib/email.ts'
 import { isAdminUser } from '#/server/adminAccess.server'
@@ -77,16 +78,7 @@ export const auth = betterAuth({
 			await sendEmail({
 				to: user.email,
 				subject: 'Verify your email',
-				react: createElement(
-					'div',
-					null,
-					createElement(
-						'p',
-						null,
-						'Verify your email address for shunger.dev. This link expires in 1 hour.',
-					),
-					createElement('a', { href: url }, 'Verify email'),
-				),
+				react: createElement(VerificationEmail, { url }),
 			})
 		},
 	},
