@@ -8,6 +8,7 @@ import { sendEmail } from './email'
 export async function notifyAccount(event: AccountEvent, to: string, eventId: string) {
 	try {
 		await sendEmail({
+			sender: event === 'welcome' ? 'personal' : 'site',
 			to,
 			subject: subjects[event],
 			react: createElement(AccountNotification, { event, site: env.VITE_APP_URL }),

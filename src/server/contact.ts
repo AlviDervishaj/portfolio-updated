@@ -52,6 +52,7 @@ export const submitContactFormServerFn = createServerFn({ method: 'POST' })
 			)
 		try {
 			await sendEmail({
+				sender: 'site',
 				idempotencyKey: `contact/${data.requestId}`,
 				to: env.ADMIN_EMAIL,
 				subject: `[Contact] ${data.subject}`,

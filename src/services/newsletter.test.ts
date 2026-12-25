@@ -71,6 +71,7 @@ describe.skipIf(!databaseUrl)('newsletter lifecycle with PostgreSQL', () => {
 		expect(sendEmail).toHaveBeenCalledWith(
 			expect.objectContaining({
 				to: email,
+				sender: 'personal',
 				subject: 'Confirm your subscription',
 				react: expect.objectContaining({
 					props: {
@@ -101,6 +102,7 @@ describe.skipIf(!databaseUrl)('newsletter lifecycle with PostgreSQL', () => {
 		expect(await getConfirmedSubscriberCount()).toBe(1)
 		expect(sendEmail).toHaveBeenLastCalledWith(
 			expect.objectContaining({
+				sender: 'personal',
 				subject: "You're subscribed!",
 				react: expect.objectContaining({
 					props: {

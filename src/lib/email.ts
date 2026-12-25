@@ -4,11 +4,12 @@ import { Resend } from 'resend'
 import { env } from '#/env.ts'
 import { reserve, type WindowLimit } from './abuse.server'
 
+import { emailSenders } from './emailSender'
+
 const resend = new Resend(env.RESEND_API_KEY)
 
-const FROM_ADDRESS = 'portfolio@shunger.dev'
-
 export type EmailPayload = {
+	sender: keyof typeof emailSenders
 	to: string
 	subject: string
 	recovery?: boolean
@@ -18,6 +19,7 @@ export type EmailPayload = {
 }
 
 export async function sendEmail({
+	sender,
 	to,
 	subject,
 	react,
@@ -32,7 +34,7 @@ export async function sendEmail({
 	if (!budget.allowed) throw new Error('Daily email limit reached. Please try later.')
 	const { error } = await resend.emails.send(
 		{
-			from: FROM_ADDRESS,
+			from: emailSenders[sender],
 			to,
 			subject,
 			react,

@@ -23,14 +23,16 @@ describe('email delivery response', (): void => {
 	}
 	it('rejects when Resend returns a provider error', async (): Promise<void> => {
 		send.mockResolvedValue({ data: null, error: { message: 'Sender not verified' } })
-		await expect(sendEmail(payload)).rejects.toThrow('Sender not verified')
+		await expect(sendEmail({ ...payload, sender: 'site' })).rejects.toThrow('Sender not verified')
 	})
-	it('accepts successful delivery submission', async (): Promise<void> => {
+	it.each([
+		['site', 'shunger.dev <portfolio@shunger.dev>'],
+		['personal', 'Alvi from shunger.dev <portfolio@shunger.dev>'],
+	] as const)('sends the %s display name with the verified mailbox', async (sender, from): Promise<void> => {
 		send.mockResolvedValue({ data: { id: 'test-message' }, error: null })
-		await expect(sendEmail({ ...payload, idempotencyKey: 'contact/test' })).resolves.toBeUndefined()
-		expect(send).toHaveBeenCalledWith(
-			{ from: 'portfolio@shunger.dev', ...payload },
-			{ idempotencyKey: 'contact/test' },
-		)
+		await expect(
+			sendEmail({ ...payload, sender, idempotencyKey: 'contact/test' }),
+		).resolves.toBeUndefined()
+		expect(send).toHaveBeenCalledWith({ from, ...payload }, { idempotencyKey: 'contact/test' })
 	})
 })

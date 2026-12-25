@@ -98,6 +98,7 @@ export const auth = betterAuth({
 			}
 
 			await sendEmail({
+				sender: 'site',
 				to: user.email,
 				recovery: true,
 				subject: 'Reset your password',
@@ -110,6 +111,7 @@ export const auth = betterAuth({
 		afterEmailVerification: async (user) => notifyAccount('welcome', user.email, user.id),
 		sendVerificationEmail: async ({ user, url }) => {
 			await sendEmail({
+				sender: 'site',
 				to: user.email,
 				subject: 'Verify your email',
 				react: createElement(VerificationEmail, { url }),

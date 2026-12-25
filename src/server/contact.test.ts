@@ -40,6 +40,7 @@ it('enforces the hourly contact limit before sending email', async () => {
 	expect(await submit()).toMatchObject({ success: false, code: 'RATE_LIMITED' })
 	expect(increment).toHaveBeenCalledTimes(4)
 	expect(send).toHaveBeenCalledTimes(3)
+	expect(send).toHaveBeenCalledWith(expect.objectContaining({ sender: 'site' }))
 })
 
 it('silently discards honeypot submissions before calling external services', async () => {

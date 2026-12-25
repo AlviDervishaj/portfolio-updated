@@ -36,6 +36,7 @@ export async function subscribeToNewsletter(email: string): Promise<void> {
 	if (!subscriber) return
 	const confirmUrl = `${env.VITE_APP_URL}/api/newsletter/confirm?token=${subscriber.token}`
 	await sendEmail({
+		sender: 'personal',
 		idempotencyKey: `confirm/${subscriber.id}/${subscriber.updatedAt.getTime()}`,
 		to: subscriber.email,
 		subject: 'Confirm your subscription',
@@ -73,6 +74,7 @@ export async function confirmNewsletterSubscription(token: string): Promise<bool
 
 	try {
 		await sendEmail({
+			sender: 'personal',
 			to: confirmed.email,
 			subject: "You're subscribed!",
 			react: createElement(NewsletterWelcomeEmail, {

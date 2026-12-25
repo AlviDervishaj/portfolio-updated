@@ -90,6 +90,7 @@ it('verifies ownership only with a valid emailed token', async () => {
 	expect(sendEmail).toHaveBeenCalledTimes(1)
 	const payload = sendEmail.mock.calls[0][0]
 	expect(payload.to).toBe(email)
+	expect(payload.sender).toBe('site')
 	expect(payload.subject).toBe('Verify your email')
 	const html = renderToStaticMarkup(payload.react)
 	const href = html.match(/href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&')
@@ -103,7 +104,11 @@ it('verifies ownership only with a valid emailed token', async () => {
 	await auth.api.verifyEmail({ query: { token } })
 	await auth.api.verifyEmail({ query: { token } })
 	expect(sendEmail).toHaveBeenCalledTimes(2)
-	expect(sendEmail.mock.calls[1][0]).toMatchObject({ to: email, subject: 'Welcome to shunger.dev' })
+	expect(sendEmail.mock.calls[1][0]).toMatchObject({
+		to: email,
+		sender: 'personal',
+		subject: 'Welcome to shunger.dev',
+	})
 	expect(renderToStaticMarkup(sendEmail.mock.calls[1][0].react)).toContain('/blog')
 	const after = await auth.api.signInEmail({ body: { email, password: 'test-password-123' } })
 	expect(after.user.emailVerified).toBe(true)
@@ -157,7 +162,11 @@ it('alerts only the previous mailbox after a Dash email change', async () => {
 	expect((await update('after@example.com')).status).toBe(200)
 	expect(sendEmail).toHaveBeenCalledTimes(1)
 	const notice = sendEmail.mock.calls[0][0]
-	expect(notice).toMatchObject({ to: email, subject: 'Your email address was changed' })
+	expect(notice).toMatchObject({
+		to: email,
+		sender: 'site',
+		subject: 'Your email address was changed',
+	})
 	expect(renderToStaticMarkup(notice.react)).not.toContain('after@example.com')
 })
 
@@ -187,6 +196,7 @@ it('alerts once per successful password change and reset, even if the reset toke
 		subject: 'Your password was changed',
 	})
 	await auth.api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } })
+	expect(sendEmail.mock.calls[1][0].sender).toBe('site')
 	const token = new URL(sendEmail.mock.calls[1][0].react.props.resetUrl).pathname.split('/').pop()
 	const reset = () =>
 		auth.api.resetPassword({ body: { token, newPassword: 'recovered-secret-789' } })
@@ -194,7 +204,7 @@ it('alerts once per successful password change and reset, even if the reset toke
 	await expect(reset()).rejects.toThrow()
 	expect(sendEmail).toHaveBeenCalledTimes(3)
 	const notice = sendEmail.mock.calls[2][0]
-	expect(notice).toMatchObject({ to: email, subject: 'Your password was changed' })
+	expect(notice).toMatchObject({ to: email, sender: 'site', subject: 'Your password was changed' })
 	const html = renderToStaticMarkup(notice.react)
 	expect(html).toContain('/forgot-password')
 	expect(html).not.toContain(token)
