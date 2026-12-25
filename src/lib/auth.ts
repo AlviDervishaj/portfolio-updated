@@ -15,8 +15,12 @@ import { env } from '#/env.ts'
 import { sendEmail } from '#/lib/email.ts'
 import { isAdminUser } from '#/server/adminAccess.server'
 import { clientIP, privateKey, reserve, type WindowLimit } from './abuse.server'
+import { notifyAccount } from './accountNotifications.server'
 import { authOptions } from './authOptions.server'
 import { verifyChallenge } from './turnstile.server'
+
+// The profile email is read-only. Dash identifies the edited user in its authenticated payload.
+const previousEmails = new WeakMap<object, { id: string; email: string }>()
 
 export const auth = betterAuth({
 	...authOptions(process.env),
@@ -24,7 +28,35 @@ export const auth = betterAuth({
 	trustedOrigins: [env.BETTER_AUTH_URL, env.VITE_APP_URL],
 	secret: env.BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'pg', schema }),
+	databaseHooks: {
+		user: {
+			update: {
+				before: async (data, ctx) => {
+					if (ctx?.path !== '/dash/update-user' || typeof data.email !== 'string') return
+					if (!('payload' in ctx.context)) return
+					const payload = ctx.context.payload as { userId?: string } | undefined
+					if (!payload?.userId) return
+					const previous = await ctx.context.internalAdapter.findUserById(payload.userId)
+					if (previous && previous.email.toLowerCase() !== data.email.toLowerCase())
+						previousEmails.set(ctx, previous)
+				},
+				after: async (user, ctx) => {
+					if (!ctx) return
+					const previous = previousEmails.get(ctx)
+					previousEmails.delete(ctx)
+					if (previous?.id === user.id && previous.email.toLowerCase() !== user.email.toLowerCase())
+						await notifyAccount('email', previous.email, `${user.id}:${user.updatedAt.getTime()}`)
+				},
+			},
+		},
+	},
 	hooks: {
+		after: createAuthMiddleware(async (ctx) => {
+			if (ctx.path !== '/change-password') return
+			const result = ctx.context.returned
+			if (result && typeof result === 'object' && 'user' in result && ctx.context.session)
+				await notifyAccount('password', ctx.context.session.user.email, crypto.randomUUID())
+		}),
 		before: createAuthMiddleware(async (ctx) => {
 			const signup = ctx.path === '/sign-up/email'
 			const resend = ctx.path === '/send-verification-email'
@@ -59,6 +91,7 @@ export const auth = betterAuth({
 	},
 	emailAndPassword: {
 		enabled: true,
+		onPasswordReset: async ({ user }) => notifyAccount('password', user.email, crypto.randomUUID()),
 		sendResetPassword: async ({ user, url }) => {
 			if (!user.email) {
 				return
@@ -74,6 +107,7 @@ export const auth = betterAuth({
 	},
 	emailVerification: {
 		sendOnSignUp: true,
+		afterEmailVerification: async (user) => notifyAccount('welcome', user.email, user.id),
 		sendVerificationEmail: async ({ user, url }) => {
 			await sendEmail({
 				to: user.email,

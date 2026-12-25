@@ -28,7 +28,30 @@ vi.mock('#/env.ts', () => ({
 	},
 }))
 vi.mock('#/lib/email.ts', () => ({ sendEmail }))
-vi.mock('@better-auth/infra', () => ({ dash: () => ({ id: 'test-dash' }) }))
+vi.mock('@better-auth/infra', async () => {
+	const { createAuthEndpoint, createAuthMiddleware } = await import('better-auth/api')
+	const { z } = await import('zod')
+	// Simulate Dash's authenticated middleware in the in-memory auth fixture only.
+	return {
+		dash: () => ({
+			id: 'test-dash',
+			endpoints: {
+				fixtureUpdate: createAuthEndpoint(
+					'/dash/update-user',
+					{
+						method: 'POST',
+						body: z.object({ id: z.string(), email: z.string() }),
+						use: [createAuthMiddleware(async (ctx) => ({ payload: { userId: ctx.body.id } }))],
+					},
+					async (ctx) =>
+						ctx.json(
+							await ctx.context.internalAdapter.updateUser(ctx.body.id, { email: ctx.body.email }),
+						),
+				),
+			},
+		}),
+	}
+})
 vi.mock('better-auth/tanstack-start', () => ({
 	tanstackStartCookies: () => ({ id: 'test-cookies' }),
 }))
@@ -78,6 +101,10 @@ it('verifies ownership only with a valid emailed token', async () => {
 	})
 	expect(before.user.emailVerified).toBe(false)
 	await auth.api.verifyEmail({ query: { token } })
+	await auth.api.verifyEmail({ query: { token } })
+	expect(sendEmail).toHaveBeenCalledTimes(2)
+	expect(sendEmail.mock.calls[1][0]).toMatchObject({ to: email, subject: 'Welcome to shunger.dev' })
+	expect(renderToStaticMarkup(sendEmail.mock.calls[1][0].react)).toContain('/blog')
 	const after = await auth.api.signInEmail({ body: { email, password: 'test-password-123' } })
 	expect(after.user.emailVerified).toBe(true)
 	expect(await sessionPermission()).toBe(true)
@@ -109,5 +136,85 @@ it.each([
 		expect(sendEmail).toHaveBeenCalledTimes(count)
 	} finally {
 		owner.TURNSTILE_ENABLED = 'false'
+	}
+})
+
+it('alerts only the previous mailbox after a Dash email change', async () => {
+	const email = 'before@example.com'
+	const { user } = await auth.api.signUpEmail({
+		body: { name: 'Test', password: 'test-password-123', email },
+	})
+	const update = async (address: string) =>
+		auth.handler(
+			new Request('http://localhost:3000/api/auth/dash/update-user', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ id: user.id, email: address }),
+			}),
+		)
+	sendEmail.mockClear()
+	expect((await update('after@example.com')).status).toBe(200)
+	expect((await update('after@example.com')).status).toBe(200)
+	expect(sendEmail).toHaveBeenCalledTimes(1)
+	const notice = sendEmail.mock.calls[0][0]
+	expect(notice).toMatchObject({ to: email, subject: 'Your email address was changed' })
+	expect(renderToStaticMarkup(notice.react)).not.toContain('after@example.com')
+})
+
+it('alerts once per successful password change and reset, even if the reset token is replayed', async () => {
+	const email = 'password@example.com',
+		password = 'test-password-123'
+	const { headers } = await auth.api.signUpEmail({
+		body: { name: 'Test', email, password },
+		returnHeaders: true,
+	})
+	const cookie = headers
+		.getSetCookie()
+		.map((h) => h.split(';')[0])
+		.join('; ')
+	const change = (currentPassword: string) =>
+		auth.api.changePassword({
+			headers: new Headers({ cookie }),
+			body: { currentPassword, newPassword: 'next-password-456', revokeOtherSessions: true },
+		})
+	sendEmail.mockClear()
+	await expect(change('wrong-password')).rejects.toThrow()
+	expect(sendEmail).not.toHaveBeenCalled()
+	await change(password)
+	expect(sendEmail).toHaveBeenCalledTimes(1)
+	expect(sendEmail.mock.calls[0][0]).toMatchObject({
+		to: email,
+		subject: 'Your password was changed',
+	})
+	await auth.api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } })
+	const token = new URL(sendEmail.mock.calls[1][0].react.props.resetUrl).pathname.split('/').pop()
+	const reset = () =>
+		auth.api.resetPassword({ body: { token, newPassword: 'recovered-secret-789' } })
+	await reset()
+	await expect(reset()).rejects.toThrow()
+	expect(sendEmail).toHaveBeenCalledTimes(3)
+	const notice = sendEmail.mock.calls[2][0]
+	expect(notice).toMatchObject({ to: email, subject: 'Your password was changed' })
+	const html = renderToStaticMarkup(notice.react)
+	expect(html).toContain('/forgot-password')
+	expect(html).not.toContain(token)
+	expect(html).not.toContain('recovered-secret-789')
+})
+
+it('keeps verification successful when delivery of the welcome email fails', async () => {
+	const email = 'unavailable@example.com',
+		password = 'test-password-123'
+	sendEmail.mockClear()
+	await auth.api.signUpEmail({ body: { name: 'Test', email, password } })
+	const token = new URL(sendEmail.mock.calls[0][0].react.props.url).searchParams.get('token') ?? ''
+	const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+	try {
+		sendEmail.mockRejectedValueOnce(new Error('unavailable'))
+		await auth.api.verifyEmail({ query: { token } })
+		expect(warn).toHaveBeenCalledWith('Account notification failed', 'welcome')
+		const login = await auth.api.signInEmail({ body: { email, password } })
+		expect(login.user.emailVerified).toBe(true)
+	} finally {
+		warn.mockRestore()
 	}
 })
