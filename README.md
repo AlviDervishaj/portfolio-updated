@@ -13,6 +13,18 @@ Use Node 24 and Bun. Run `bun install --frozen-lockfile`. Copy `.env.example` to
 
 See [admin access](docs/admin-access.md) for owner verification and setup.
 
+## Development dashboard
+
+Keep the development Better Auth key and localhost URLs in the ignored `.env.local`. The dashboard uses `https://auth-dev.shunger.dev` with base path `/api/auth`. This hostname is only for dashboard access. Keep the application and browser pointed at localhost.
+
+For an authorized development machine, install `cloudflared` on PATH or in `~/.local/bin`. Store the existing named tunnel's credential file at `~/.cloudflared/<UUID>.json` with owner-only permissions. Set `AUTH_DEV_TUNNEL_ID` to that UUID in `.env.local`. Leave it blank on other machines. Run one connector at a time so requests reach the intended local database.
+
+`bun dev` starts a loopback relay with Vite and stops the connector on shutdown. It forwards only signed dashboard GET requests for validation, configuration, user lists and aggregate statistics. Better Auth validates the token. Browser cookies, Vite assets, session endpoints and user management writes are excluded. The development dashboard will be offline when Vite is stopped. Production uses its own direct endpoint.
+
+## Production configuration
+
+Vercel Production is authoritative. Change individual variables in the dashboard, deploy the new configuration and verify it. Keep recoverable secrets in a password manager. A Vercel pull can redact sensitive values and include deployment-specific tokens. Keep `.env.prod` as an ignored reference only. Never upload the whole file, use it for migrations, or run Vite in `--mode prod` to simulate production, since that can combine the reference with local credentials.
+
 ## Design and content
 
 Edit the site identity in `src/constants/user.ts`, projects in `src/constants/projects.ts`, and copy in `src/locales`. The default ICEMAN theme uses a 135° gradient from #09344A to #050C17 at 74% with #66C5E6 accents. Saved light and system preferences take precedence. The palette lives in `src/styles.css`. Space Grotesk is bundled under the [SIL Open Font License](src/fonts/Space-Grotesk-LICENSE.txt).

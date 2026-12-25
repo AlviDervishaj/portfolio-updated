@@ -8,6 +8,7 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig, loadEnv, type Plugin, type Rollup } from 'vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import { authTunnel } from './scripts/authTunnel'
 
 const SERVER_ONLY_PACKAGES = [
 	'pg',
@@ -73,6 +74,7 @@ const config = defineConfig(({ mode }) => {
 		server: devServerPort ? { port: devServerPort } : undefined,
 		plugins: [
 			stubServerPackagesPlugin,
+			authTunnel(env.AUTH_DEV_TUNNEL_ID),
 			mode !== 'production' && devtools(),
 			tsconfigPaths({ projects: ['./tsconfig.json'] }),
 			tailwindcss(),
