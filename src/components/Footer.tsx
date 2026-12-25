@@ -6,7 +6,6 @@ const FOOTER_LINKS = [
 	{ href: 'https://github.com/alvidervishaj', label: 'GitHub', external: true },
 	{ href: 'https://x.com/alvi_d1', label: 'X / Twitter', external: true },
 	{ href: '/blog', label: 'Blog', external: false },
-	{ href: '/now', label: 'Now', external: false },
 ]
 
 export default function Footer() {

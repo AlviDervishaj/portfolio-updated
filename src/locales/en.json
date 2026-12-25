@@ -2,8 +2,7 @@
 	"nav": {
 		"home": "Home",
 		"about": "About",
-		"blog": "Blog",
-		"now": "Now"
+		"blog": "Blog"
 	},
 	"home": {
 		"hero": {
@@ -31,10 +30,6 @@
 			"submitComment": "Post comment"
 		}
 	},
-	"now": {
-		"title": "Now",
-		"lastUpdated": "Last updated"
-	},
 	"common": {
 		"loading": "Loading...",
 		"error": "Something went wrong.",
@@ -57,8 +52,6 @@
 		"contactError": "Your message could not be sent. Please try again or email me directly.",
 		"newsletter": "Occasional useful updates on what I build, learn, and write.",
 		"writing": "Notes on what I build, what I learn, and what helps me improve.",
-		"nowPending": "No current update has been published. Explore my projects and writing in the meantime.",
-		"nowDate": "Editorial update pending",
 		"problem": "Problem",
 		"contribution": "My contribution",
 		"decisions": "Key decisions",

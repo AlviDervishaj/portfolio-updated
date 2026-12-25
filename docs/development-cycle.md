@@ -5,7 +5,7 @@ Planning baseline · Junior Assistant #34 · main at 2f940e1
 ## Release order
 
 1. Capture the #45 baseline before edits. Fix #35 and the stale sitemap in #46 first. Check #14 and #36 independently so provider delays do not hold up local work.
-2. Review #37 while building #38 and #39 on the existing subscriber table.
+2. Retire the Now page in #37 while building #38 and #39 on the existing subscriber table.
 3. Build #40 and #41 before #42. Keep publishing disabled until suppression, quotas and interruption recovery pass. Drafting can ship independently.
 4. Run #43–46 against the release candidate. Repeat relevant checks on every change. Complete #47 after the final smoke tests.
 
@@ -29,11 +29,9 @@ Read the Resend domain and existing delivery details. Compare the verified mail 
 
 **Acceptance** — Record DNS verification and sending route separately. If routing is unclear, leave this open with evidence and a next check. No repeated sends or DNS resets.
 
-### #37 Publish personal Now page
+### #37 Retire the Now page
 
-Review the draft below, confirm details with Alvi and update src/routes/now.tsx and src/locales/en.json. Reuse the heading, attribution and date styling.
-
-**Acceptance** — The page has approved first-person content and an accurate update date. No placeholder, invented activities or stale metadata. Check narrow and wide layouts.
+Remove the route, its links and unused translations. The old address should return 404 and the sitemap should list only active pages.
 
 ### #38 Manage newsletter subscribers in Admin
 
