@@ -35,3 +35,14 @@ it('escapes contact details and preserves line breaks', () => {
 	expect(html).toContain('Hello\n&lt;script&gt;')
 	expect(html).not.toContain('<img')
 })
+
+it('protects the brand and text on dark backgrounds while keeping the button outside Gmail blending', () => {
+	const html = renderToStaticMarkup(<VerificationEmail url={url} />)
+	expect(html).toContain('class="shunger-mail"')
+	expect(html).toContain('u + .shunger-mail .gmail-screen')
+	expect(html).toContain('mix-blend-mode:difference')
+	expect(html).toContain('mix-blend-mode:screen')
+	expect(html).toMatch(/gmail-difference"[^>]*color:#FFFFFF[^>]*><div[^>]*>shunger/)
+	expect(html).toContain('font-size:17px')
+	expect(html).toMatch(/<\/div><\/div><div[^>]*><a [^>]*background-color:#66C5E6/)
+})
