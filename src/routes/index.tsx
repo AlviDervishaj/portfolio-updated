@@ -9,6 +9,12 @@ import { i18next } from '#/lib/i18n'
 
 export const Route = createFileRoute('/')({
 	component: HomePage,
+	validateSearch: (input: Record<string, unknown>): { newsletter?: keyof typeof notices } => {
+		const v = input.newsletter
+		return typeof v === 'string' && Object.hasOwn(notices, v)
+			? { newsletter: v as keyof typeof notices }
+			: {}
+	},
 	head: () => ({
 		meta: [
 			{ title: `${USER.FULL_NAME} — ${USER.POSITION}` },
@@ -298,7 +304,48 @@ function NewsletterSection() {
 	)
 }
 
+const notices = {
+	confirmed: ['You’re on the list.', 'Look out for the next note from Alvi.'],
+	unsubscribed: [
+		'You’re unsubscribed.',
+		'You won’t receive future newsletters. Changed your mind? Sign up again below.',
+	],
+	invalid: [
+		'This link is no longer valid.',
+		'Use the link in your most recent newsletter email or request a new confirmation below.',
+	],
+	unavailable: [
+		'We couldn’t check your link.',
+		'Try opening the link in your email again in a few minutes.',
+	],
+}
 function HomePage() {
+	const status = Route.useSearch().newsletter
+	if (status) {
+		const [heading, copy] = notices[status]
+		return (
+			<main aria-labelledby="newsletter-result" className="mx-auto max-w-2xl px-5 py-24">
+				<div className="border border-line-strong bg-acid-dim p-6 sm:p-12">
+					<p className="font-mono text-xs uppercase tracking-widest text-acid">
+						Newsletter / shunger.dev
+					</p>
+					<h1 id="newsletter-result" className="my-6 font-display text-4xl font-bold">
+						{heading}
+					</h1>
+					<p aria-live="polite" className="mb-8 leading-relaxed text-muted-foreground">
+						{copy}
+					</p>
+					{(status === 'unsubscribed' || status === 'invalid') && <NewsletterSignup compact />}
+					<div className="mt-8 flex flex-wrap gap-6">
+						<Link to="/" search={{}} className="text-acid">
+							Back home
+						</Link>
+						<Link to="/blog">Read the blog →</Link>
+					</div>
+				</div>
+			</main>
+		)
+	}
 	return (
 		<>
 			<HeroSection />

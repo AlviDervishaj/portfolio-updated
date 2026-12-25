@@ -15,12 +15,15 @@ const ADMIN_NAV: { to: string; label: string }[] = [
 	{ to: '/admin/tags', label: 'Tags' },
 	{ to: '/admin/analytics', label: 'Analytics' },
 	{ to: '/admin/comments', label: 'Comments' },
+	{ to: '/admin/newsletter', label: 'Newsletter' },
 ]
 
 export const Route = createFileRoute('/admin')({
 	component: AdminLayout,
 	errorComponent: AdminErrorComponent,
-	head: () => ({ meta: [{ title: `Admin — ${USER.FULL_NAME}` }] }),
+	head: () => ({
+		meta: [{ name: 'robots', content: 'noindex,nofollow' }, { title: `Admin — ${USER.FULL_NAME}` }],
+	}),
 	loader: async () => {
 		const isAuthorized = await adminHasAccessServerFn()
 		if (!isAuthorized) throw redirect({ to: '/sign-in' })

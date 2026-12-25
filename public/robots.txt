@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /sign-in
 Disallow: /api/auth/
 
-Sitemap: https://alvidervishaj.com/api/sitemap
+Sitemap: https://www.shunger.dev/api/sitemap

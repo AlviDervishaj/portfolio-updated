@@ -23,6 +23,7 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
 import { Route as AdminCommentsRouteImport } from './routes/admin/comments'
+import { Route as AdminNewsletterRouteImport } from './routes/admin/newsletter'
 import { Route as AdminPostsRouteImport } from './routes/admin/posts'
 import { Route as AdminTagsRouteImport } from './routes/admin/tags'
 import { Route as ApiOgRouteImport } from './routes/api/og'
@@ -32,11 +33,13 @@ import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 import { Route as PreviewTokenRouteImport } from './routes/preview/$token'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SettingsNewsletterRouteImport } from './routes/settings/newsletter'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsSavedRouteImport } from './routes/settings/saved'
 import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiNewsletterConfirmRouteImport } from './routes/api/newsletter/confirm'
+import { Route as ApiNewsletterEventsRouteImport } from './routes/api/newsletter/events'
 import { Route as ApiNewsletterUnsubscribeRouteImport } from './routes/api/newsletter/unsubscribe'
 
 const IndexRoute = IndexRouteImport.update({
@@ -109,6 +112,11 @@ const AdminCommentsRoute = AdminCommentsRouteImport.update({
   path: '/comments',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminNewsletterRoute = AdminNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPostsRoute = AdminPostsRouteImport.update({
   id: '/posts',
   path: '/posts',
@@ -154,6 +162,11 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SettingsRouteRoute,
 } as any)
+const SettingsNewsletterRoute = SettingsNewsletterRouteImport.update({
+  id: '/newsletter',
+  path: '/newsletter',
+  getParentRoute: () => SettingsRouteRoute,
+} as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -179,6 +192,11 @@ const ApiNewsletterConfirmRoute = ApiNewsletterConfirmRouteImport.update({
   path: '/api/newsletter/confirm',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNewsletterEventsRoute = ApiNewsletterEventsRouteImport.update({
+  id: '/api/newsletter/events',
+  path: '/api/newsletter/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiNewsletterUnsubscribeRoute =
   ApiNewsletterUnsubscribeRouteImport.update({
     id: '/api/newsletter/unsubscribe',
@@ -200,6 +218,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/comments': typeof AdminCommentsRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/posts': typeof AdminPostsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/api/og': typeof ApiOgRoute
@@ -207,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/api/sitemap': typeof ApiSitemapRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/preview/$token': typeof PreviewTokenRoute
+  '/settings/newsletter': typeof SettingsNewsletterRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/saved': typeof SettingsSavedRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -215,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/newsletter/confirm': typeof ApiNewsletterConfirmRoute
+  '/api/newsletter/events': typeof ApiNewsletterEventsRoute
   '/api/newsletter/unsubscribe': typeof ApiNewsletterUnsubscribeRoute
 }
 export interface FileRoutesByTo {
@@ -228,6 +249,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/comments': typeof AdminCommentsRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/posts': typeof AdminPostsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/api/og': typeof ApiOgRoute
@@ -235,6 +257,7 @@ export interface FileRoutesByTo {
   '/api/sitemap': typeof ApiSitemapRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/preview/$token': typeof PreviewTokenRoute
+  '/settings/newsletter': typeof SettingsNewsletterRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/saved': typeof SettingsSavedRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -243,6 +266,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/newsletter/confirm': typeof ApiNewsletterConfirmRoute
+  '/api/newsletter/events': typeof ApiNewsletterEventsRoute
   '/api/newsletter/unsubscribe': typeof ApiNewsletterUnsubscribeRoute
 }
 export interface FileRoutesById {
@@ -260,6 +284,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/comments': typeof AdminCommentsRoute
+  '/admin/newsletter': typeof AdminNewsletterRoute
   '/admin/posts': typeof AdminPostsRoute
   '/admin/tags': typeof AdminTagsRoute
   '/api/og': typeof ApiOgRoute
@@ -267,6 +292,7 @@ export interface FileRoutesById {
   '/api/sitemap': typeof ApiSitemapRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/preview/$token': typeof PreviewTokenRoute
+  '/settings/newsletter': typeof SettingsNewsletterRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/saved': typeof SettingsSavedRoute
   '/settings/security': typeof SettingsSecurityRoute
@@ -275,6 +301,7 @@ export interface FileRoutesById {
   '/settings/': typeof SettingsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/newsletter/confirm': typeof ApiNewsletterConfirmRoute
+  '/api/newsletter/events': typeof ApiNewsletterEventsRoute
   '/api/newsletter/unsubscribe': typeof ApiNewsletterUnsubscribeRoute
 }
 export interface FileRouteTypes {
@@ -293,6 +320,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin/analytics'
     | '/admin/comments'
+    | '/admin/newsletter'
     | '/admin/posts'
     | '/admin/tags'
     | '/api/og'
@@ -300,6 +328,7 @@ export interface FileRouteTypes {
     | '/api/sitemap'
     | '/blog/$slug'
     | '/preview/$token'
+    | '/settings/newsletter'
     | '/settings/profile'
     | '/settings/saved'
     | '/settings/security'
@@ -308,6 +337,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/api/auth/$'
     | '/api/newsletter/confirm'
+    | '/api/newsletter/events'
     | '/api/newsletter/unsubscribe'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -321,6 +351,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin/analytics'
     | '/admin/comments'
+    | '/admin/newsletter'
     | '/admin/posts'
     | '/admin/tags'
     | '/api/og'
@@ -328,6 +359,7 @@ export interface FileRouteTypes {
     | '/api/sitemap'
     | '/blog/$slug'
     | '/preview/$token'
+    | '/settings/newsletter'
     | '/settings/profile'
     | '/settings/saved'
     | '/settings/security'
@@ -336,6 +368,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/auth/$'
     | '/api/newsletter/confirm'
+    | '/api/newsletter/events'
     | '/api/newsletter/unsubscribe'
   id:
     | '__root__'
@@ -352,6 +385,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/admin/analytics'
     | '/admin/comments'
+    | '/admin/newsletter'
     | '/admin/posts'
     | '/admin/tags'
     | '/api/og'
@@ -359,6 +393,7 @@ export interface FileRouteTypes {
     | '/api/sitemap'
     | '/blog/$slug'
     | '/preview/$token'
+    | '/settings/newsletter'
     | '/settings/profile'
     | '/settings/saved'
     | '/settings/security'
@@ -367,6 +402,7 @@ export interface FileRouteTypes {
     | '/settings/'
     | '/api/auth/$'
     | '/api/newsletter/confirm'
+    | '/api/newsletter/events'
     | '/api/newsletter/unsubscribe'
   fileRoutesById: FileRoutesById
 }
@@ -388,6 +424,7 @@ export interface RootRouteChildren {
   PreviewTokenRoute: typeof PreviewTokenRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiNewsletterConfirmRoute: typeof ApiNewsletterConfirmRoute
+  ApiNewsletterEventsRoute: typeof ApiNewsletterEventsRoute
   ApiNewsletterUnsubscribeRoute: typeof ApiNewsletterUnsubscribeRoute
 }
 
@@ -491,6 +528,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCommentsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/newsletter': {
+      id: '/admin/newsletter'
+      path: '/newsletter'
+      fullPath: '/admin/newsletter'
+      preLoaderRoute: typeof AdminNewsletterRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/posts': {
       id: '/admin/posts'
       path: '/posts'
@@ -554,6 +598,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof SettingsRouteRoute
     }
+    '/settings/newsletter': {
+      id: '/settings/newsletter'
+      path: '/newsletter'
+      fullPath: '/settings/newsletter'
+      preLoaderRoute: typeof SettingsNewsletterRouteImport
+      parentRoute: typeof SettingsRouteRoute
+    }
     '/settings/profile': {
       id: '/settings/profile'
       path: '/profile'
@@ -589,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNewsletterConfirmRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/newsletter/events': {
+      id: '/api/newsletter/events'
+      path: '/api/newsletter/events'
+      fullPath: '/api/newsletter/events'
+      preLoaderRoute: typeof ApiNewsletterEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/newsletter/unsubscribe': {
       id: '/api/newsletter/unsubscribe'
       path: '/api/newsletter/unsubscribe'
@@ -602,6 +660,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminCommentsRoute: typeof AdminCommentsRoute
+  AdminNewsletterRoute: typeof AdminNewsletterRoute
   AdminPostsRoute: typeof AdminPostsRoute
   AdminTagsRoute: typeof AdminTagsRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -610,6 +669,7 @@ interface AdminRouteRouteChildren {
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminCommentsRoute: AdminCommentsRoute,
+  AdminNewsletterRoute: AdminNewsletterRoute,
   AdminPostsRoute: AdminPostsRoute,
   AdminTagsRoute: AdminTagsRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -634,6 +694,7 @@ const BlogRouteRouteWithChildren = BlogRouteRoute._addFileChildren(
 )
 
 interface SettingsRouteRouteChildren {
+  SettingsNewsletterRoute: typeof SettingsNewsletterRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSavedRoute: typeof SettingsSavedRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
@@ -641,6 +702,7 @@ interface SettingsRouteRouteChildren {
 }
 
 const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
+  SettingsNewsletterRoute: SettingsNewsletterRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSavedRoute: SettingsSavedRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
@@ -669,6 +731,7 @@ const rootRouteChildren: RootRouteChildren = {
   PreviewTokenRoute: PreviewTokenRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiNewsletterConfirmRoute: ApiNewsletterConfirmRoute,
+  ApiNewsletterEventsRoute: ApiNewsletterEventsRoute,
   ApiNewsletterUnsubscribeRoute: ApiNewsletterUnsubscribeRoute,
 }
 export const routeTree = rootRouteImport

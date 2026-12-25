@@ -1,14 +1,16 @@
 // @vitest-environment node
+import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { pool, testSchema, sendEmail } = await vi.hoisted(async () => {
+const { pool, testSchema, sendEmail, deliverEmail } = await vi.hoisted(async () => {
 	const { Pool } = await import('pg')
 	const { randomUUID } = await import('node:crypto')
 	const testSchema = `newsletter_test_${randomUUID().replaceAll('-', '')}`
 	return {
 		testSchema,
 		sendEmail: vi.fn(),
+		deliverEmail: vi.fn(),
 		pool: new Pool({
 			connectionString: process.env.NEWSLETTER_TEST_DATABASE_URL,
 			options: `-c search_path=${testSchema}`,
@@ -21,15 +23,36 @@ vi.mock('#/db/index.ts', async () => {
 	return { db: drizzle(pool) }
 })
 
-vi.mock('#/env.ts', () => ({ env: { VITE_APP_URL: 'https://portfolio.test' } }))
-vi.mock('#/lib/email.ts', () => ({ sendEmail }))
+vi.mock('#/env.ts', () => ({
+	env: {
+		VITE_APP_URL: 'https://portfolio.test',
+		RESEND_API_KEY: 're_test',
+		RESEND_WEBHOOK_SECRET: 'whsec_dGVzdC1zZWNyZXQ=',
+		NEWSLETTER_PUBLISH_ENABLED: 'true',
+	},
+}))
+vi.mock('#/lib/email.ts', () => ({
+	sendEmail,
+	deliverEmail,
+	MailLimitError: class extends Error {},
+}))
 
+import { MailLimitError } from '#/lib/email'
+import {
+	overview,
+	publish,
+	renderPreview,
+	saveDraft,
+	sendNext,
+	subscribers,
+} from './campaigns.server'
 import {
 	confirmNewsletterSubscription,
 	getConfirmedSubscriberCount,
 	subscribeToNewsletter,
 	unsubscribeFromNewsletter,
 } from './newsletter.ts'
+import { receive } from './webhook.server'
 
 const email = 'reader@example.com'
 const databaseUrl = process.env.NEWSLETTER_TEST_DATABASE_URL
@@ -48,12 +71,21 @@ describe.skipIf(!databaseUrl)('newsletter lifecycle with PostgreSQL', () => {
 		}
 		await pool.query(`create schema ${testSchema}`)
 		schemaCreated = true
-		const migration = await readFile('drizzle/0000_odd_vin_gonzales.sql', 'utf8')
+		const migration = (
+			await Promise.all(
+				['0000_odd_vin_gonzales', '0002_newsletter'].map((name) =>
+					readFile(`drizzle/${name}.sql`, 'utf8'),
+				),
+			)
+		).join('\n')
 		await pool.query(migration.replaceAll('"public".', `"${testSchema}".`))
 	})
 
 	beforeEach(async () => {
-		await pool.query('truncate newsletter_subscribers')
+		await pool.query(
+			'truncate newsletter_subscribers,newsletter_events,newsletter_suppressions,newsletter_campaigns cascade',
+		)
+		deliverEmail.mockReset()
 		sendEmail.mockReset()
 		sendEmail.mockResolvedValue(undefined)
 	})
@@ -174,5 +206,95 @@ describe.skipIf(!databaseUrl)('newsletter lifecycle with PostgreSQL', () => {
 		)
 		expect(results).toEqual([true, true, true, true, true])
 		expect(sendEmail).toHaveBeenCalledTimes(1)
+	})
+	it('freezes once, skips withdrawn consent and serializes concurrent delivery', async () => {
+		const draft = {
+			id: crypto.randomUUID(),
+			revision: 0,
+			subject: 'Hello',
+			body: '<script>alert(1)</script>',
+		}
+		const saved = await saveDraft(draft)
+		expect((await saveDraft(draft)).revision).toBe(1)
+		expect(await renderPreview(saved)).toContain('&lt;script&gt;')
+		await expect(saveDraft({ ...draft, subject: 'changed' })).rejects.toThrow()
+		await pool.query(
+			"insert into newsletter_subscribers(email,token,confirmed_at) values ('a@example.org',gen_random_uuid(),now()),('b@example.org',gen_random_uuid(),now()),('c@example.org',gen_random_uuid(),null)",
+		)
+		await Promise.all([publish(saved), publish(saved)])
+		await pool.query(
+			"update newsletter_subscribers set unsubscribed_at=now() where email='a@example.org'",
+		)
+		deliverEmail.mockResolvedValue('provider')
+		await Promise.all([sendNext(saved.id), sendNext(saved.id), sendNext(saved.id)])
+		expect(deliverEmail).toHaveBeenCalledTimes(1)
+		expect(deliverEmail.mock.calls[0][0].to).toBe('b@example.org')
+		expect((await overview()).counts.map((x) => x.state).sort()).toEqual(['sent', 'skipped'])
+		expect((await subscribers({ q: 'b@', status: 'active' })).rows[0]).not.toHaveProperty('token')
+		await expect(saveDraft({ ...saved, subject: 'edit' })).rejects.toThrow()
+	})
+	it('pauses on quota and holds an uncertain result for review', async () => {
+		const saved = await saveDraft({
+			id: crypto.randomUUID(),
+			revision: 0,
+			subject: 'Hi',
+			body: 'test',
+		})
+		await pool.query(
+			"insert into newsletter_subscribers(email,token,confirmed_at) values ('a@example.org',gen_random_uuid(),now())",
+		)
+		await publish(saved)
+		deliverEmail.mockRejectedValueOnce(new MailLimitError()).mockRejectedValueOnce(Error('timeout'))
+		expect(await sendNext(saved.id)).toBe('limited')
+		expect(await sendNext(saved.id)).toBe('review')
+		expect(await sendNext(saved.id)).toBe('complete')
+		expect(deliverEmail.mock.calls[0][0].idempotencyKey).toBe(
+			deliverEmail.mock.calls[1][0].idempotencyKey,
+		)
+	})
+	it('verifies signed events, deduplicates and retains suppression after late delivery', async () => {
+		await pool.query(
+			"insert into newsletter_subscribers(email,token,confirmed_at) values ('a@example.org',gen_random_uuid(),now())",
+		)
+		function post(type: string, offset = 0, bad = false) {
+			const payload = JSON.stringify({
+				type,
+				created_at: new Date().toISOString(),
+				data: { to: ['A@example.org'], email_id: 'message', bounce: { type: 'Permanent' } },
+			})
+			const timestamp = String(Math.floor(Date.now() / 1000) + offset)
+			const signature = createHmac('sha256', 'test-secret')
+				.update([type, timestamp, payload].join('.'))
+				.digest('base64')
+			return receive(
+				new Request('https://example.org/', {
+					method: 'POST',
+					body: payload,
+					headers: {
+						'svix-id': type,
+						'svix-timestamp': timestamp,
+						'svix-signature': bad ? 'bad' : `v1,${signature}`,
+					},
+				}),
+			)
+		}
+		expect((await post('email.bounced', -1000)).status).toBe(400)
+		expect((await post('email.bounced', 0, true)).status).toBe(400)
+		expect((await overview()).audience).toBe(1)
+		for (const type of ['email.bounced', 'email.bounced', 'email.delivered'])
+			expect((await post(type)).status).toBe(204)
+		expect((await overview()).audience).toBe(0)
+		expect((await pool.query('select * from newsletter_events')).rowCount).toBe(2)
+	})
+
+	it('paginates equal timestamps without leaking tokens or skipping readers', async () => {
+		await pool.query(
+			"insert into newsletter_subscribers(email,token) select n||'@example.org',gen_random_uuid() from generate_series(1,26) n",
+		)
+		const first = await subscribers({ q: '', status: 'pending' })
+		const second = await subscribers({ q: '', status: 'pending', after: first.next ?? undefined })
+		expect(first.rows).toHaveLength(25)
+		expect(second.next).toBeNull()
+		expect(new Set([...first.rows, ...second.rows].map((r) => r.id)).size).toBe(26)
 	})
 })

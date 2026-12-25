@@ -28,7 +28,10 @@ import { authClient } from '#/lib/auth-client.ts'
 export const Route = createFileRoute('/sign-in')({
 	component: AuthPage,
 	head: () => ({
-		meta: [{ title: `Sign in — ${USER.FULL_NAME}` }],
+		meta: [
+			{ name: 'robots', content: 'noindex,nofollow' },
+			{ title: `Sign in — ${USER.FULL_NAME}` },
+		],
 	}),
 })
 

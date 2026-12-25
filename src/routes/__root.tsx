@@ -99,7 +99,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				title: `Writing - ${USER.FULL_NAME}`,
 				href: '/api/rss',
 			},
-			{ rel: 'canonical', href: env.VITE_APP_URL },
 			// Favicons
 			{ rel: 'icon', type: 'image/png', sizes: '32x32', href: '/person/favicon-32x32.png' },
 			{ rel: 'icon', type: 'image/png', sizes: '16x16', href: '/person/favicon-16x16.png' },

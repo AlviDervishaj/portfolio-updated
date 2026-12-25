@@ -22,10 +22,17 @@ import {
 	unsubscribeFromNewsletter,
 } from '#/services/newsletter.ts'
 import type { ApiResponse } from '#/types/api.ts'
+import { verifiedUser } from './visitor'
 
 export const subscribeNewsletterServerFn = createServerFn({ method: 'POST' })
 	.validator((input: unknown) =>
-		z.object({ token: z.string().max(2048).optional(), email: z.email() }).parse(input),
+		z
+			.object({
+				token: z.string().max(2048).optional(),
+				email: z.email(),
+				account: z.boolean().optional(),
+			})
+			.parse(input),
 	)
 	.handler(async ({ data }): Promise<ApiResponse<null>> => {
 		if (!(await verifyChallenge('newsletter', data.token)))
@@ -42,7 +49,12 @@ export const subscribeNewsletterServerFn = createServerFn({ method: 'POST' })
 			return createErrorResponse('Too many requests.', ERROR_CODE_RATE_LIMITED)
 		}
 
-		await subscribeToNewsletter(data.email)
+		if (data.account) {
+			const user = await verifiedUser()
+			if (!user || user.email !== data.email)
+				return createErrorResponse('Refresh your account.', ERROR_CODE_FORBIDDEN)
+			await subscribeToNewsletter(user.email)
+		} else await subscribeToNewsletter(data.email)
 
 		return createSuccessResponse(null)
 	})
@@ -61,6 +73,7 @@ export const confirmNewsletterServerFn = createServerFn({ method: 'POST' })
 export const unsubscribeNewsletterServerFn = createServerFn({ method: 'POST' })
 	.validator((input: unknown) => z.object({ token: z.uuid() }).parse(input))
 	.handler(async ({ data }): Promise<ApiResponse<null>> => {
-		await unsubscribeFromNewsletter(data.token)
+		if (!(await unsubscribeFromNewsletter(data.token)))
+			return createErrorResponse('Invalid or expired token.', ERROR_CODE_NOT_FOUND)
 		return createSuccessResponse(null)
 	})

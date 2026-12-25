@@ -19,7 +19,10 @@ import { authClient } from '#/lib/auth-client.ts'
 export const Route = createFileRoute('/forgot-password')({
 	component: ForgotPasswordPage,
 	head: () => ({
-		meta: [{ title: `Forgot password — ${USER.FULL_NAME}` }],
+		meta: [
+			{ name: 'robots', content: 'noindex,nofollow' },
+			{ title: `Forgot password — ${USER.FULL_NAME}` },
+		],
 	}),
 })
 

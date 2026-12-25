@@ -263,3 +263,44 @@ export const rateLimitEvents = pgTable(
 		index('rate_events_expiry').on(t.expiresAt),
 	],
 )
+
+export const campaigns = pgTable('newsletter_campaigns', {
+	id: uuid().primaryKey(),
+	subject: text().notNull(),
+	body: text().notNull(),
+	revision: integer().notNull().default(1),
+	publishedAt: timestamp('published_at', { withTimezone: true }),
+	updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+})
+export const deliveries = pgTable(
+	'newsletter_deliveries',
+	{
+		campaignId: uuid('campaign_id')
+			.notNull()
+			.references(() => campaigns.id),
+		subscriberId: uuid('subscriber_id')
+			.notNull()
+			.references(() => newsletterSubscribers.id),
+		consentAt: timestamp('consent_at', { withTimezone: true }).notNull(),
+		state: text().default('queued').notNull(),
+		providerId: text('provider_id').unique(),
+		startedAt: timestamp('started_at', { withTimezone: true }),
+	},
+	(t) => [
+		primaryKey({ columns: [t.campaignId, t.subscriberId] }),
+		index('delivery_queue').on(t.campaignId, t.state),
+	],
+)
+export const mailEvents = pgTable(
+	'newsletter_events',
+	{
+		id: text().primaryKey(),
+		providerId: text('provider_id').notNull(),
+		kind: text().notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+	},
+	(t) => [index('mail_event_provider').on(t.providerId)],
+)
+export const suppressions = pgTable('newsletter_suppressions', {
+	addressHash: text('address_hash').primaryKey(),
+})

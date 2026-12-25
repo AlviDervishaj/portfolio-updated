@@ -8,7 +8,10 @@ import { subscribeNewsletterServerFn } from '#/server/newsletter.ts'
 
 type SubscribeState = 'idle' | 'pending' | 'success' | 'error'
 
-export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boolean }>) {
+export function NewsletterSignup({
+	compact = false,
+	fixedEmail,
+}: Readonly<{ compact?: boolean; fixedEmail?: string }>) {
 	const check = useTurnstile('newsletter')
 	const [email, setEmail] = useState('')
 	const [state, setState] = useState<SubscribeState>('idle')
@@ -21,7 +24,7 @@ export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boole
 		setErrorMessage('')
 		try {
 			const result = await subscribeNewsletterServerFn({
-				data: { email, token: await check.challenge() },
+				data: { email: fixedEmail ?? email, account: !!fixedEmail, token: await check.challenge() },
 			})
 			if (result.success) {
 				setState('success')
@@ -39,7 +42,10 @@ export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boole
 	if (state === 'success') {
 		return (
 			<div className={compact ? '' : 'border border-acid-border bg-acid-dim px-6 py-5'}>
-				<p className="m-0 font-mono text-mono-sm uppercase tracking-mono-md text-foreground">
+				<p
+					aria-live="polite"
+					className="m-0 font-mono text-mono-sm uppercase tracking-mono-md text-foreground"
+				>
 					Check your inbox to confirm your subscription.
 				</p>
 			</div>
@@ -60,17 +66,18 @@ export function NewsletterSignup({ compact = false }: Readonly<{ compact?: boole
 			)}
 
 			{state === 'error' && (
-				<p className="mb-3 font-mono text-[0.7rem] text-[oklch(0.577_0.245_27.325)]">
+				<p role="alert" className="mb-3 font-mono text-[0.7rem] text-[oklch(0.577_0.245_27.325)]">
 					{errorMessage || 'Something went wrong. Please try again.'}
 				</p>
 			)}
 
 			{check.widget}
-			<form onSubmit={handleSubmit} className="flex gap-2">
+			<form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
 				<input
 					type="email"
 					aria-label={i18next.t('portfolio.email')}
-					value={email}
+					value={fixedEmail ?? email}
+					readOnly={!!fixedEmail}
 					onChange={(e) => {
 						setEmail(e.target.value)
 						if (state === 'error') setState('idle')

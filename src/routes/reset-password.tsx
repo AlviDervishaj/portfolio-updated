@@ -22,7 +22,10 @@ import { authClient } from '#/lib/auth-client.ts'
 export const Route = createFileRoute('/reset-password')({
 	component: ResetPasswordPage,
 	head: () => ({
-		meta: [{ title: `Reset password — ${USER.FULL_NAME}` }],
+		meta: [
+			{ name: 'robots', content: 'noindex,nofollow' },
+			{ title: `Reset password — ${USER.FULL_NAME}` },
+		],
 	}),
 })
 

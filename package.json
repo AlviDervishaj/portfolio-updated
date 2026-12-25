@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/newsletterRelease.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "format": "biome format",
@@ -62,7 +62,7 @@
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
-    "resend": "^4.8.0",
+    "resend": "6",
     "satori": "^0.33.5",
     "shiki": "^3.23.0",
     "tailwind-merge": "^3.5.0",

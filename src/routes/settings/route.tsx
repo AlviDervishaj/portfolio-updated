@@ -20,6 +20,7 @@ const SETTINGS_NAV: { to: string; label: string }[] = [
 	{ to: '/settings/profile', label: SETTINGS_PROFILE_TITLE },
 	{ to: '/settings/security', label: SETTINGS_SECURITY_TITLE },
 	{ to: '/settings/saved', label: 'Saved' },
+	{ to: '/settings/newsletter', label: 'Newsletter' },
 ]
 
 export const Route = createFileRoute('/settings')({
@@ -27,7 +28,10 @@ export const Route = createFileRoute('/settings')({
 	errorComponent: SettingsErrorComponent,
 	pendingComponent: SettingsPendingComponent,
 	head: () => ({
-		meta: [{ title: `${SETTINGS_TITLE} — ${USER.FULL_NAME}` }],
+		meta: [
+			{ name: 'robots', content: 'noindex,nofollow' },
+			{ title: `${SETTINGS_TITLE} — ${USER.FULL_NAME}` },
+		],
 	}),
 	beforeLoad: async () => {
 		const user = await getCurrentUserServerFn()

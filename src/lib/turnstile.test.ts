@@ -54,3 +54,24 @@ it('retries transient errors with a stable validation ID and fails closed on out
 	expect(await verifyChallenge('contact', 'another')).toBe(false)
 	expect(send).toHaveBeenCalledTimes(4)
 })
+it.each([
+	'contact',
+	'newsletter',
+	'reset',
+	'signup',
+	'resend',
+] as const)('rejects reused proof on %s', async (action) => {
+	const seen = new Set<string>()
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (_, options) => {
+			const { idempotency_key: key } = JSON.parse(options.body)
+			const success = !seen.size || seen.has(key)
+			seen.add(key)
+			return Response.json({ ...valid, action, success })
+		}),
+	)
+	expect(await verifyChallenge(action, 'proof')).toBe(true)
+	expect(await verifyChallenge(action, 'proof')).toBe(false)
+	expect(seen.size).toBe(2)
+})
