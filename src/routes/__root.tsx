@@ -4,6 +4,7 @@ import {
 	type ErrorComponentProps,
 	HeadContent,
 	Scripts,
+	useRouter,
 } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { SITE_DESCRIPTION } from '#/constants/seo'
@@ -11,6 +12,7 @@ import { USER } from '#/constants/user'
 import { env } from '#/env.ts'
 import Footer from '../components/Footer'
 import Header from '../components/Header'
+import displayFont from '../fonts/space-grotesk-latin-700-normal.woff?url'
 import appCss from '../styles.css?url'
 
 const TanStackDevtools = import.meta.env.DEV
@@ -92,6 +94,13 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			},
 		],
 		links: [
+			{
+				rel: 'preload',
+				as: 'font',
+				type: 'font/woff',
+				crossOrigin: 'anonymous',
+				href: displayFont,
+			},
 			{ rel: 'stylesheet', href: appCss },
 			{
 				rel: 'alternate',
@@ -126,10 +135,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 })
 
 function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
+	const nonce = useRouter().options.ssr?.nonce
 	return (
 		<html lang="en" className="dark" suppressHydrationWarning>
 			<head>
 				<script
+					nonce={nonce}
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script to prevent theme flash before hydration
 					dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
 				/>
@@ -141,6 +152,7 @@ function RootDocument({ children }: Readonly<{ children: React.ReactNode }>) {
 				)}
 				{env.VITE_UMAMI_URL && env.VITE_UMAMI_WEBSITE_ID && (
 					<script
+						nonce={nonce}
 						defer
 						src={`${env.VITE_UMAMI_URL}/script.js`}
 						data-website-id={env.VITE_UMAMI_WEBSITE_ID}

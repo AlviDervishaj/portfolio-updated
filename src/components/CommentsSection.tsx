@@ -117,7 +117,7 @@ export default function CommentsSection({
 	const empty = page && !isError && totalVisible === 0 && !nextCursor
 	return (
 		<div>
-			<h3 className="mb-6 flex items-center gap-3 font-display text-[1.625rem] font-bold tracking-tight">
+			<h2 className="mb-6 flex items-center gap-3 font-display text-[1.625rem] font-bold tracking-tight">
 				Discussion
 				{totalVisible > 0 && (
 					<span className="rounded-full border border-line-strong px-2.5 py-0.5 font-mono text-sm font-normal text-acid">
@@ -125,7 +125,7 @@ export default function CommentsSection({
 						{nextCursor ? '+' : ''}
 					</span>
 				)}
-			</h3>
+			</h2>
 			{currentUserId && !verified ? (
 				<a className="text-acid underline" href="#verify-email">
 					Verify your email to join the discussion
@@ -142,9 +142,9 @@ export default function CommentsSection({
 						<MessageSquareText aria-hidden="true" />
 					</span>
 					<div>
-						<h4 className="font-display text-lg font-bold sm:text-xl">
+						<h3 className="font-display text-lg font-bold sm:text-xl">
 							{empty ? 'Start the conversation' : 'Join the conversation'}
-						</h4>
+						</h3>
 						<p className="mt-1 text-sm leading-relaxed text-muted-foreground">
 							Sign in or create an account to leave a comment.
 						</p>

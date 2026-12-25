@@ -94,7 +94,7 @@ function ProjectCard({ project }: Readonly<{ project: Project }>) {
 					<p className="text-sm leading-relaxed text-muted-foreground">
 						{i18next.t('portfolio.walkthroughNote')}
 					</p>
-					<pre className="overflow-x-auto border border-line-strong p-4 text-xs leading-relaxed">
+					<pre className="whitespace-pre-wrap wrap-anywhere border border-line-strong p-4 text-xs leading-relaxed">
 						<code>{project.walkthrough}</code>
 					</pre>
 				</div>

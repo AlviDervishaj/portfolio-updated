@@ -82,12 +82,10 @@ function HeroSection() {
 			</div>
 
 			<div className="mt-12 flex flex-col gap-6">
-				<h1 className="animate-fade-up m-0 font-display hero-name font-bold leading-[0.9] tracking-display-tighter">
+				<h1 className="m-0 font-display hero-name font-bold leading-[0.9] tracking-display-tighter">
 					{USER.FIRST_NAME.toUpperCase()}
 					<br />
-					<span className="text-stroke animate-fade-up delay-100">
-						{USER.LAST_NAME.toUpperCase()}
-					</span>
+					<span className="text-stroke">{USER.LAST_NAME.toUpperCase()}</span>
 				</h1>
 
 				<div className="animate-fade-up delay-200 flex flex-wrap items-center gap-6">
@@ -347,13 +345,13 @@ function HomePage() {
 		)
 	}
 	return (
-		<>
+		<main>
 			<HeroSection />
 			<TickerSection />
 			<WorkSection />
 			<AboutTeaser />
 			<NewsletterSection />
 			<ContactSection />
-		</>
+		</main>
 	)
 }

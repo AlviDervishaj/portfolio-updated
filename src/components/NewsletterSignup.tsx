@@ -75,6 +75,8 @@ export function NewsletterSignup({
 			<form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
 				<input
 					type="email"
+					name="email"
+					autoComplete="email"
 					aria-label={i18next.t('portfolio.email')}
 					value={fixedEmail ?? email}
 					readOnly={!!fixedEmail}

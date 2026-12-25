@@ -69,8 +69,14 @@ describe('blog cursors', () => {
 	const dialect = new PgDialect()
 	it('round-trips complete timestamps and uses the ID tie-breaker on later pages', async () => {
 		const item = { id, publishedAt: new Date(date) }
-		results.push([item, { ...item, id: '00000000-0000-4000-8000-000000000002' }], [{ total: 3 }])
+		results.push([
+			{ ...item, pageTotal: 3 },
+			{ ...item, pageTotal: 3, id: '00000000-0000-4000-8000-000000000002' },
+		])
 		const first = await getPublishedPostsPage('date', undefined, 1)
+		expect(select).toHaveBeenCalledTimes(1)
+		expect(first.totalCount).toBe(3)
+		expect(first.items).toEqual([item])
 		expect(first.nextCursor).toBe(`${id}:${date}`)
 		for (let page = 0; page < 2; page++) {
 			results.push([], [{ total: 3 }])

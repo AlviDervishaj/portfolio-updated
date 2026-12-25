@@ -1,3 +1,4 @@
+import './lib/validationMode'
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
 import { getContext } from './integrations/tanstack-query/root-provider'
@@ -8,6 +9,11 @@ export function getRouter() {
 
 	const router = createTanStackRouter({
 		routeTree,
+		// The Vite development client injects inline refresh scripts. Test CSP on the built app.
+		ssr:
+			import.meta.env.SSR && import.meta.env.PROD
+				? { nonce: crypto.randomUUID().replaceAll('-', '') }
+				: undefined,
 		context,
 		scrollRestoration: true,
 		defaultPreload: 'intent',

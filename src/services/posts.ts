@@ -111,21 +111,25 @@ export async function getPublishedPostsPage(
 	)
 	const cursorFilter = cursor ? buildCursorFilter(cursor, strategy) : undefined
 
-	const [rows, [countRow]] = await Promise.all([
+	// A window count covers the first page (including RSS). Later cursors
+	// filter rows before the window, so keep the full filtered count separate.
+	const [rows, counts] = await Promise.all([
 		db
-			.select(POST_SUMMARY_COLUMNS)
+			.select({
+				...POST_SUMMARY_COLUMNS,
+				pageTotal: cursor ? sql<number>`0` : sql<number>`count(*) over ()`.mapWith(Number),
+			})
 			.from(posts)
 			.where(and(published, cursorFilter))
 			.orderBy(applySortStrategy(strategy), desc(posts.id))
 			.limit(limit + 1),
-		db.select({ total: count() }).from(posts).where(published),
+		cursor ? db.select({ total: count() }).from(posts).where(published) : [],
 	])
-
+	const totalCount = counts[0]?.total ?? rows[0]?.pageTotal ?? 0
 	const hasNextPage = rows.length > limit
-	const items = hasNextPage ? rows.slice(0, limit) : rows
+	const items = rows.slice(0, limit).map(({ pageTotal: _total, ...post }) => post)
 	const nextCursor =
 		hasNextPage && items.length > 0 ? buildNextCursor(items[items.length - 1], strategy) : null
-	const totalCount = countRow?.total ?? 0
 
 	return { items, nextCursor, totalCount }
 }
