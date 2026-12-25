@@ -14,9 +14,11 @@ import { env } from '#/env.ts'
 import { sendEmail } from '#/lib/email.ts'
 import { isAdminUser } from '#/server/adminAccess.server'
 import { clientIP, privateKey, reserve, type WindowLimit } from './abuse.server'
+import { authOptions } from './authOptions.server'
 import { verifyChallenge } from './turnstile.server'
 
 export const auth = betterAuth({
+	...authOptions(process.env),
 	baseURL: env.BETTER_AUTH_URL,
 	trustedOrigins: [env.BETTER_AUTH_URL, env.VITE_APP_URL],
 	secret: env.BETTER_AUTH_SECRET,

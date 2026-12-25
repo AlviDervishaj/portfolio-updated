@@ -5,12 +5,13 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '#/db/index.ts'
 import { rateLimitEvents } from '#/db/schema.ts'
 import { env } from '#/env'
+import { VERCEL_CLIENT_IP } from './authOptions.server'
 
 // Vercel sets the client header at its own edge. Never accept arbitrary forwarded chains.
 export function clientIP(headers: Headers) {
 	const ip =
 		process.env.VERCEL === '1'
-			? headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
+			? headers.get(VERCEL_CLIENT_IP)?.split(',')[0]?.trim()
 			: getRequestIP({ xForwardedFor: false })
 	return ip && isIP(ip) ? ip : 'unknown'
 }

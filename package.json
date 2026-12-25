@@ -31,7 +31,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1195.0",
     "@aws-sdk/s3-request-presigner": "^3.1195.0",
-    "@better-auth/infra": "^0.1.14",
+    "@better-auth/infra": "0.4.36",
     "@resvg/resvg-wasm": "^2.6.2",
     "@t3-oss/env-core": "^0.13.11",
     "@tailwindcss/vite": "^4.2.2",
@@ -105,7 +105,6 @@
     "fflate": "0.7.5",
     "parse5": "8.1.1",
     "postcss-selector-parser": "6.1.5",
-    "samlify": "2.13.0",
     "seroval": "1.6.11"
   }
 }
